@@ -10,10 +10,7 @@ if (( $# != 1 )); then
 fi
 
 VERSION="${1#v}"
-if [[ ! "$VERSION" =~ '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' ]]; then
-  print -u2 "VERSION must be a stable release version, such as 1.0.1."
-  exit 2
-fi
+"$ROOT_DIR/scripts/version.sh" check "$1"
 
 required_variables=(
   APPLE_API_KEY_ID
@@ -47,11 +44,9 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
 
 OUTPUT_DIR="${RELEASE_OUTPUT_DIR:-$ROOT_DIR/dist/release/$VERSION}"
 DMG_NAME="Paopei-$VERSION.dmg"
-DMG_PATH="$OUTPUT_DIR/$DMG_NAME"
-CHECKSUM_PATH="$DMG_PATH.sha256"
-APPCAST_PATH="$OUTPUT_DIR/appcast.xml"
+OUTPUT_DMG_PATH="$OUTPUT_DIR/$DMG_NAME"
 
-if [[ -e "$DMG_PATH" || -e "$CHECKSUM_PATH" || -e "$APPCAST_PATH" ]]; then
+if [[ -e "$OUTPUT_DMG_PATH" || -e "$OUTPUT_DMG_PATH.sha256" || -e "$OUTPUT_DIR/appcast.xml" ]]; then
   print -u2 "Refusing to overwrite an existing release artifact in $OUTPUT_DIR."
   exit 1
 fi
@@ -61,10 +56,14 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 KEY_PATH="$WORK_DIR/AuthKey_${APPLE_API_KEY_ID}.p8"
 XCODE_ARCHIVE="$WORK_DIR/NKJBlogPoster.xcarchive"
 APP_PATH="$XCODE_ARCHIVE/Products/Applications/Paopei.app"
+APPCAST_DIR="$WORK_DIR/appcast"
+DMG_PATH="$APPCAST_DIR/$DMG_NAME"
+CHECKSUM_PATH="$WORK_DIR/$DMG_NAME.sha256"
+APPCAST_PATH="$APPCAST_DIR/appcast.xml"
 SOURCE_PACKAGES_DIR="$ROOT_DIR/.build/xcode/SourcePackages"
 SPARKLE_TOOLS="$SOURCE_PACKAGES_DIR/artifacts/sparkle/Sparkle/bin"
 
-mkdir -p "$OUTPUT_DIR"
+mkdir "$APPCAST_DIR"
 printf '%s' "$APPLE_API_PRIVATE_KEY_BASE64" | base64 -D > "$KEY_PATH"
 
 xcodebuild \
@@ -79,10 +78,10 @@ xcodebuild \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY="$APPLE_SIGNING_IDENTITY" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-  MARKETING_VERSION="$VERSION" \
-  CURRENT_PROJECT_VERSION="$VERSION" \
   SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY" \
   ENABLE_HARDENED_RUNTIME=YES
+
+"$ROOT_DIR/scripts/version.sh" check-app "$APP_PATH" "$VERSION"
 
 # Xcode signs the embedded framework but leaves the prebuilt Sparkle helpers ad hoc signed.
 sparkle_framework="$APP_PATH/Contents/Frameworks/Sparkle.framework/Versions/Current"
@@ -121,19 +120,21 @@ xcrun stapler staple "$DMG_PATH"
 xcrun stapler validate "$DMG_PATH"
 spctl -a -vvv -t open --context context:primary-signature "$DMG_PATH"
 
-(cd "$OUTPUT_DIR" && shasum -a 256 "$DMG_NAME") > "$CHECKSUM_PATH"
+(cd "$APPCAST_DIR" && shasum -a 256 "$DMG_NAME") > "$CHECKSUM_PATH"
 
-mkdir "$WORK_DIR/appcast"
-cp "$DMG_PATH" "$WORK_DIR/appcast/$DMG_NAME"
 RELEASES_URL="https://github.com/nakajijapan/Paopei/releases"
+DOWNLOAD_URL_PREFIX="$RELEASES_URL/download/v$VERSION/"
 printf '%s\n' "$sparkle_signing_seed" | "$SPARKLE_TOOLS/generate_appcast" \
   --ed-key-file - \
   --maximum-deltas 0 \
-  --download-url-prefix "$RELEASES_URL/download/v$VERSION/" \
+  --download-url-prefix "$DOWNLOAD_URL_PREFIX" \
   --link "$RELEASES_URL/tag/v$VERSION" \
-  -o "$WORK_DIR/appcast/appcast.xml" \
-  "$WORK_DIR/appcast"
+  -o "$APPCAST_PATH" \
+  "$APPCAST_DIR"
 printf '%s\n' "$sparkle_signing_seed" | "$SPARKLE_TOOLS/sign_update" \
-  --ed-key-file - --verify "$WORK_DIR/appcast/appcast.xml"
-mv "$WORK_DIR/appcast/appcast.xml" "$APPCAST_PATH"
-print "$DMG_PATH"
+  --ed-key-file - --verify "$APPCAST_PATH"
+"$ROOT_DIR/scripts/version.sh" check-feed "$APPCAST_PATH" "$VERSION" "$DOWNLOAD_URL_PREFIX$DMG_NAME"
+
+mkdir -p "$OUTPUT_DIR"
+mv "$DMG_PATH" "$CHECKSUM_PATH" "$APPCAST_PATH" "$OUTPUT_DIR/"
+print "$OUTPUT_DMG_PATH"

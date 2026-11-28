@@ -1,7 +1,7 @@
-.PHONY: run test build app release clean
+.PHONY: run test build app version release clean
 
-run:
-	swift run NKJBlogPoster
+run: app
+	./dist/Paopei.app/Contents/MacOS/NKJBlogPoster
 
 test:
 	swift test
@@ -11,10 +11,13 @@ build: app
 app:
 	./scripts/build-app.sh
 
+version:
+	./scripts/version.sh set "$(VERSION)"
+
 # Requires Developer ID, Apple notarization credentials, and the Sparkle signing seed.
-# Example: make release VERSION=0.1.0
+# Example: make release VERSION=1.2.0
 release:
-	@test -n "$(VERSION)" || (echo "VERSION is required (for example: make release VERSION=0.1.0)" >&2; exit 2)
+	@test -n "$(VERSION)" || (echo "VERSION is required (for example: make release VERSION=1.2.0)" >&2; exit 2)
 	./scripts/release-macos.sh "$(VERSION)"
 
 clean:

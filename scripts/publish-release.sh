@@ -5,15 +5,12 @@ ROOT_DIR="${0:A:h:h}"
 cd "$ROOT_DIR"
 
 if (( $# != 1 )); then
-  print -u2 "使い方: ./scripts/publish-release.sh 1.0.1"
+  print -u2 "使い方: ./scripts/publish-release.sh VERSION"
   exit 2
 fi
 
 VERSION="${1#v}"
-if [[ ! "$VERSION" =~ '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' ]]; then
-  print -u2 "バージョンは 1.0.1 のように指定してください。"
-  exit 2
-fi
+"$ROOT_DIR/scripts/version.sh" check "$1"
 TAG="v$VERSION"
 
 if [[ "$(git branch --show-current)" != "main" ]]; then

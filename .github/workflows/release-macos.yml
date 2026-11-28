@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "検証に使用するバージョン（例: v1.0.1）"
+        description: "選択したコミットの Version.xcconfig に記載されたバージョン（v プレフィックス付き）"
         required: true
         type: string
 
@@ -23,6 +23,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.ref }}
+      - name: Check release version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: ./scripts/version.sh check "$RELEASE_TAG"
       - name: Select Swift 6.2 or newer
         shell: bash
         run: |
