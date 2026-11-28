@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 
 struct MarkdownEditor: NSViewRepresentable {
+    static let statusBarHeight: CGFloat = 25
+
     @Binding var text: String
     /// Kept in SwiftUI state so a sibling view update (for example, the Hugo preview)
     /// cannot reset AppKit's insertion point when the representable is refreshed.
@@ -125,7 +127,6 @@ struct MarkdownEditor: NSViewRepresentable {
         private var onScrollOffsetChange: (@MainActor (CGFloat) -> Void)?
         private weak var textView: NSTextView?
         private let toolbarHeight: CGFloat = 56
-        private let statusHeight: CGFloat = 25
 
         override var isOpaque: Bool { true }
 
@@ -246,6 +247,7 @@ struct MarkdownEditor: NSViewRepresentable {
 
         override func layout() {
             super.layout()
+            let statusHeight = MarkdownEditor.statusBarHeight
             let editorFrame = NSRect(
                 x: 0,
                 y: statusHeight,

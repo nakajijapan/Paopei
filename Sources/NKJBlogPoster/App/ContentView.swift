@@ -708,12 +708,10 @@ private struct MarkdownLineNumberGutter: View {
             .offset(y: -scrollOffset)
             .frame(width: proxy.size.width, alignment: .trailing)
         }
+        .clipped()
+        .padding(.bottom, MarkdownEditor.statusBarHeight)
         .background(Color(nsColor: .textBackgroundColor))
         .overlay(alignment: .trailing) { Divider() }
-        .overlay(alignment: .bottom) {
-            Color(nsColor: .windowBackgroundColor)
-                .frame(height: 25)
-        }
         .accessibilityHidden(true)
     }
 }
