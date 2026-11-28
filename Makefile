@@ -1,7 +1,7 @@
 .PHONY: run test build app release clean
 
-run:
-	swift run NKJBlogPoster
+run: app
+	open -n "$(CURDIR)/dist/Paopei.app"
 
 test:
 	swift test
