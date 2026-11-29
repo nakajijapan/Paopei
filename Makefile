@@ -1,7 +1,7 @@
 .PHONY: run test build app version release clean
 
 run: app
-	./dist/Paopei.app/Contents/MacOS/NKJBlogPoster
+	open -n "$(CURDIR)/dist/Paopei.app"
 
 test:
 	swift test
