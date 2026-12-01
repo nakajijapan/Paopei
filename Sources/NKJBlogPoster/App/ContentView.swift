@@ -30,6 +30,12 @@ struct ContentView: View {
             NewPostSheet()
                 .environmentObject(model)
         }
+        .sheet(item: Binding(
+            get: { model.publishReview },
+            set: { if $0 == nil { model.cancelPublishReview() } }
+        )) { review in
+            PublishReviewSheet(review: review, cancel: model.cancelPublishReview, confirm: model.confirmPublishReview)
+        }
         .alert("処理できませんでした", isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
@@ -195,6 +201,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
+                .disabled(!model.canCreatePost)
                 .help("新規記事を作成")
                 .accessibilityLabel("新規記事を追加")
             }
@@ -250,6 +257,7 @@ struct ContentView: View {
                         onScrollOffsetChange: { editorScrollOffset = $0 },
                         fontSize: model.markdownEditorFontSize
                     )
+                    .disabled(model.isPublishing)
                     .accessibilityLabel("Markdownエディタ")
                     .accessibilityHint("画像をペーストすると記事用フォルダへ保存し、選択位置へMarkdownを挿入します")
                 }
@@ -405,6 +413,7 @@ struct ContentView: View {
                                     Spacer()
                                     Button("記事に反映") { model.applyProposal() }
                                         .buttonStyle(.borderedProminent)
+                                        .disabled(model.isPublishing)
                                         .help("本文が更新案の生成時から変わっていない場合だけMarkdownへ保存して反映")
                                 }
                             }
@@ -524,7 +533,7 @@ struct ContentView: View {
                 Label("保存", systemImage: "square.and.arrow.down")
             }
             .labelStyle(.iconOnly)
-            .disabled(model.selectedPost == nil || !model.isDirty)
+            .disabled(model.selectedPost == nil || !model.isDirty || model.isPublishing)
             .help("編集中の記事を保存（Command＋S）")
 
             Button {
@@ -537,13 +546,94 @@ struct ContentView: View {
             .help("Hugoリポジトリ設定を開く")
             .accessibilityLabel("リポジトリ設定を開く")
 
-            Button { model.publish() } label: {
+            if model.isPublishing {
+                ProgressView()
+                    .controlSize(.small)
+                    .help(model.statusMessage)
+                    .accessibilityLabel(model.statusMessage)
+            }
+            Button { model.preparePublishReview() } label: {
                 Label("投稿", systemImage: "paperplane.fill")
             }
             .labelStyle(.iconOnly)
-            .disabled(model.selectedPost == nil || model.isPublishing)
-            .help("記事をHugoでビルドして投稿")
+            .disabled(model.selectedPost == nil || model.isPublishing || model.isImportingImages)
+            .help("公開先と変更される記事を確認")
         }
+    }
+}
+
+private struct PublishReviewSheet: View {
+    let review: PublishReview
+    let cancel: () -> Void
+    let confirm: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("公開前レビュー")
+                .font(.title2.bold())
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                GridRow {
+                    Text("公開先")
+                        .foregroundStyle(.secondary)
+                    Text("github.com/\(review.profile.outputRepository) · \(review.profile.outputBranch)")
+                }
+                GridRow {
+                    Text("記事の保存先")
+                        .foregroundStyle(.secondary)
+                    Text("github.com/\(review.profile.sourceRepository) · \(review.sourceBranch)")
+                }
+            }
+            .textSelection(.enabled)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("変更される記事（\(review.articles.count)件）")
+                        .font(.headline)
+                    if review.articles.isEmpty {
+                        Text("記事の変更はありません。")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(review.articles) { article in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(article.title)
+                            Text(article.path)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if !review.otherChangedPages.isEmpty {
+                        Text("その他の公開ページの変更")
+                            .font(.headline)
+                        ForEach(review.otherChangedPages, id: \.path) { page in
+                            Text(page.isDeleted ? "\(page.path)（削除）" : page.path)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if !review.changedFiles.isEmpty {
+                        DisclosureGroup("公開ファイルの差分（\(review.changedFiles.count)件）") {
+                            Text(review.changedFiles.joined(separator: "\n"))
+                                .font(.caption.monospaced())
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 6)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            }
+            .frame(minHeight: 130, idealHeight: 260, maxHeight: 360)
+
+            HStack {
+                Spacer()
+                Button("キャンセル", role: .cancel, action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("確認して投稿", action: confirm)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(24)
+        .frame(width: 570)
     }
 }
 

@@ -49,12 +49,13 @@ struct NKJBlogPosterApp: App {
                     do { try model.save() } catch { model.present(error) }
                 }
                 .keyboardShortcut("s", modifiers: .command)
-                .disabled(model.selectedPost == nil || !model.isDirty)
+                .disabled(model.selectedPost == nil || !model.isDirty || model.isPublishing)
             }
 
             CommandGroup(after: .newItem) {
                 Button("新規記事") { model.showingNewPost = true }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .disabled(!model.canCreatePost)
             }
 
             CommandGroup(after: .pasteboard) {
