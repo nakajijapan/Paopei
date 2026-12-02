@@ -54,7 +54,7 @@ fi
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nkjblogposter-release.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 KEY_PATH="$WORK_DIR/AuthKey_${APPLE_API_KEY_ID}.p8"
-XCODE_ARCHIVE="$WORK_DIR/NKJBlogPoster.xcarchive"
+XCODE_ARCHIVE="$WORK_DIR/Paopei.xcarchive"
 APP_PATH="$XCODE_ARCHIVE/Products/Applications/Paopei.app"
 APPCAST_DIR="$WORK_DIR/appcast"
 DMG_PATH="$APPCAST_DIR/$DMG_NAME"
@@ -67,8 +67,8 @@ mkdir "$APPCAST_DIR"
 printf '%s' "$APPLE_API_PRIVATE_KEY_BASE64" | base64 -D > "$KEY_PATH"
 
 xcodebuild \
-  -project NKJBlogPoster.xcodeproj \
-  -scheme NKJBlogPoster \
+  -project Paopei.xcodeproj \
+  -scheme Paopei \
   -configuration Release \
   -clonedSourcePackagesDirPath "$SOURCE_PACKAGES_DIR" \
   -archivePath "$XCODE_ARCHIVE" \
@@ -97,8 +97,8 @@ for code in \
 done
 
 codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-lipo "$APP_PATH/Contents/MacOS/NKJBlogPoster" -verify_arch arm64
-lipo "$APP_PATH/Contents/MacOS/NKJBlogPoster" -verify_arch x86_64
+lipo "$APP_PATH/Contents/MacOS/Paopei" -verify_arch arm64
+lipo "$APP_PATH/Contents/MacOS/Paopei" -verify_arch x86_64
 "$ROOT_DIR/scripts/create-dmg.sh" "$APP_PATH" "$DMG_PATH"
 codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp "$DMG_PATH"
 codesign --verify --verbose=2 "$DMG_PATH"
