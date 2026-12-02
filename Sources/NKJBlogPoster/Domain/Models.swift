@@ -169,6 +169,39 @@ struct PublishConfiguration: Sendable {
     let commitMessage: String
 }
 
+struct PublishReview: Identifiable, Sendable {
+    struct Article: Identifiable, Sendable {
+        let path: String
+        let title: String
+
+        var id: String { path }
+    }
+
+    struct ChangedPage: Sendable {
+        let path: String
+        let isDeleted: Bool
+    }
+
+    var id: URL { workspace.root }
+    let configuration: PublishConfiguration
+    let profile: PublishingProfile
+    let sourceBranch: String
+    let sourceHead: String
+    let sourceBase: String?
+    let outputHead: String
+    let outputBase: String
+    let originalMarkdown: String
+    let markdown: String
+    let workspace: HugoPreviewWorkspace
+    let initialTree: String
+    let generatedTree: String
+    let filesToInstall: [String]
+    let changedFiles: [String]
+    let articles: [Article]
+    let otherChangedPages: [ChangedPage]
+    let buildLog: String
+}
+
 struct PublishReport: Sendable {
     let summary: String
     let log: String

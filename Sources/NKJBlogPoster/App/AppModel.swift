@@ -33,6 +33,7 @@ final class AppModel: ObservableObject {
     var searchQuery: String { get { postEditor.searchQuery } set { postEditor.searchQuery = newValue } }
     var filter: PostFilter { get { postEditor.filter } set { postEditor.filter = newValue } }
     var sourcePath: String { get { postEditor.sourcePath } set { postEditor.sourcePath = newValue } }
+    @Published private(set) var publishReview: PublishReview?
     @Published var errorMessage: String?
     @Published var statusMessage = ""
     var chatInput: String { get { chat.input } set { chat.input = newValue } }
@@ -121,6 +122,7 @@ final class AppModel: ObservableObject {
     }
 
     var isDirty: Bool { postEditor.isDirty }
+    var canCreatePost: Bool { !isPublishing && publishReview == nil }
     var chatAvailability: String {
         switch openRouterAPIKeyStatus {
         case .configured:
@@ -216,6 +218,9 @@ final class AppModel: ObservableObject {
     }
 
     func save() throws {
+        guard !isPublishing else {
+            throw AppError.invalidRepository("投稿処理が完了してから記事を保存してください。")
+        }
         try SavePostUseCase(repository: repository()).execute(markdown: editorText, post: selectedPost)
         savedText = editorText
         refreshSelectedMetadata()
@@ -267,6 +272,7 @@ final class AppModel: ObservableObject {
     }
 
     func createPost(title: String, category: String) {
+        guard canCreatePost else { return }
         guard !sourcePath.isEmpty else {
             present(AppError.invalidRepository("設定からHugoソースを選択してください。"))
             return
@@ -322,6 +328,7 @@ final class AppModel: ObservableObject {
     }
 
     func chooseSourceFolder() {
+        guard !isPublishing, publishReview == nil else { return }
         guard !isImportingImages else {
             present(AppError.imageImport("画像の取り込みが完了してからリポジトリを変更してください。"))
             return
@@ -466,7 +473,7 @@ final class AppModel: ObservableObject {
     }
 
     func applyProposal() {
-        guard let proposal = chatProposal else { return }
+        guard !isPublishing, let proposal = chatProposal else { return }
         do {
             let appliedMarkdown = try ApplyChatProposalUseCase(repository: repository()).execute(
                 proposal: proposal,
@@ -631,7 +638,7 @@ final class AppModel: ObservableObject {
     }
 
     func importImages(_ inputs: [BlogImageInput]) {
-        guard let targetPostURL = selectedPost?.url, !inputs.isEmpty, !isImportingImages else { return }
+        guard let targetPostURL = selectedPost?.url, !inputs.isEmpty, !isImportingImages, !isPublishing else { return }
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(editorText).date ?? Date()
         isImportingImages = true
@@ -695,7 +702,7 @@ final class AppModel: ObservableObject {
     func confirmRemoteImageImport() {
         guard let candidate = pendingRemoteImage,
               let targetPostURL = selectedPost?.url,
-              !isImportingImages else { return }
+              !isImportingImages, !isPublishing else { return }
         pendingRemoteImage = nil
 
         let baseMarkdown = editorText
@@ -766,7 +773,7 @@ final class AppModel: ObservableObject {
 
     @discardableResult
     func importPastedImages(_ inputs: [BlogImageInput], replacing selection: NSRange) -> Bool {
-        guard let targetPostURL = selectedPost?.url, !inputs.isEmpty else { return false }
+        guard !isPublishing, let targetPostURL = selectedPost?.url, !inputs.isEmpty else { return false }
         guard !isImportingImages else {
             statusMessage = "画像の取り込みが完了してからもう一度ペーストしてください"
             NSSound.beep()
@@ -828,34 +835,80 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    func publish() {
-        guard let selectedPost, !isPublishing else { return }
+    func preparePublishReview() {
+        guard let selectedPost, !isPublishing, publishReview == nil, !isImportingImages else { return }
         let source = URL(fileURLWithPath: sourcePath, isDirectory: true)
+        let currentMarkdown = editorText
+        let candidate = FrontMatterParser.replacingField("draft", with: "false", in: currentMarkdown)
         let useCase = PublishPostUseCase(sourceRepository: source)
-        let configuration = useCase.configuration(for: selectedPost, markdown: editorText)
-        let candidateMarkdown = editorText
+        let configuration = useCase.configuration(for: selectedPost, markdown: candidate)
         isPublishing = true
-        statusMessage = "投稿前の環境を確認しています…"
+        statusMessage = "公開前の差分を確認しています…"
 
         Task {
+            defer { isPublishing = false }
             do {
-                try await Task.detached(priority: .userInitiated) {
-                    try useCase.preflight(configuration, markdown: candidateMarkdown)
+                let review = try await Task.detached(priority: .userInitiated) {
+                    try useCase.prepareReview(configuration, markdown: candidate)
                 }.value
-                editorText = FrontMatterParser.replacingField("draft", with: "false", in: editorText)
-                try save()
-                statusMessage = "Hugoでビルドして投稿しています…"
+                guard matchesEditor(review), editorText == currentMarkdown, savedText == review.originalMarkdown else {
+                    review.workspace.remove()
+                    throw AppError.invalidPost(["記事が変更されました。もう一度投稿内容を確認してください。"])
+                }
+                publishReview = review
+                statusMessage = "公開内容を確認してください"
+            } catch {
+                present(error)
+            }
+        }
+    }
+
+    func cancelPublishReview() {
+        guard let review = publishReview else { return }
+        publishReview = nil
+        statusMessage = "投稿をキャンセルしました"
+        Task.detached { review.workspace.remove() }
+    }
+
+    func confirmPublishReview() {
+        guard let review = publishReview, !isPublishing else { return }
+        guard matchesEditor(review), !isImportingImages, savedText == review.originalMarkdown else {
+            cancelPublishReview()
+            present(AppError.invalidPost(["記事が変更されました。もう一度投稿内容を確認してください。"]))
+            return
+        }
+        let originalEditorText = editorText
+        publishReview = nil
+        isPublishing = true
+        statusMessage = "投稿しています…"
+
+        Task {
+            defer { isPublishing = false }
+            do {
                 let report = try await Task.detached(priority: .userInitiated) {
-                    try useCase.publish(configuration)
+                    defer { review.workspace.remove() }
+                    return try PublishPostUseCase(sourceRepository: review.configuration.sourceRepository).publish(review)
                 }.value
-                statusMessage = "投稿が完了しました"
+                statusMessage = report.summary
                 appendChatMessage(ChatMessage(role: .system, text: report.summary))
                 loadInBackground()
             } catch {
                 present(error)
             }
-            isPublishing = false
+            if let selectedPost, selectedPost.url == review.configuration.postURL,
+               URL(fileURLWithPath: sourcePath, isDirectory: true) == review.configuration.sourceRepository,
+               (try? repository().read(selectedPost)) == review.markdown {
+                savedText = review.markdown
+                if editorText == originalEditorText { editorText = review.markdown }
+                refreshSelectedMetadata()
+            }
         }
+    }
+
+    private func matchesEditor(_ review: PublishReview) -> Bool {
+        selectedPost?.url == review.configuration.postURL
+            && URL(fileURLWithPath: sourcePath, isDirectory: true) == review.configuration.sourceRepository
+            && FrontMatterParser.replacingField("draft", with: "false", in: editorText) == review.markdown
     }
 
     func present(_ error: Error) {

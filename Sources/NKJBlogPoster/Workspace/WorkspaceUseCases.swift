@@ -70,11 +70,11 @@ struct PublishPostUseCase {
         )
     }
 
-    func preflight(_ configuration: PublishConfiguration, markdown: String) throws {
-        try PublishingService.preflight(configuration, markdown: markdown)
+    func prepareReview(_ configuration: PublishConfiguration, markdown: String) throws -> PublishReview {
+        try PublishingService.prepareReview(configuration, markdown: markdown)
     }
 
-    func publish(_ configuration: PublishConfiguration) throws -> PublishReport {
-        try PublishingService.publish(configuration)
+    func publish(_ review: PublishReview) throws -> PublishReport {
+        try PublishingService.publish(review)
     }
 }
