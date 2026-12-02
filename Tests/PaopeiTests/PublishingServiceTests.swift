@@ -154,23 +154,34 @@ final class PublishingServiceTests: XCTestCase {
         }
 
         try "original".write(to: output.appendingPathComponent("legacy.html"), atomically: true, encoding: .utf8)
-        try git(["add", "legacy.html"], at: output)
+        let existingOtherPage = output.appendingPathComponent("custom/other/index.html")
+        try files.createDirectory(at: existingOtherPage.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "Other article".write(to: existingOtherPage, atomically: true, encoding: .utf8)
+        try git(["add", "legacy.html", "custom"], at: output)
         try git(["commit", "-m", "Initial output"], at: output)
         try git(["push", "origin", "main"], at: output)
 
         try """
         baseURL = "https://example.com/blog/"
         enableGitInfo = true
+        themesDir = "../themes"
+        theme = "fixture"
         disableKinds = ["taxonomy", "term", "rss", "sitemap"]
+        [outputs]
+        page = ["HTML", "JSON"]
         """.write(to: source.appendingPathComponent("config.toml"), atomically: true, encoding: .utf8)
         try """
         {"sourceRepository":"example/source","outputRepository":"example/output","outputBranch":"main"}
         """.write(to: source.appendingPathComponent(".paopei.json"), atomically: true, encoding: .utf8)
-        let layouts = source.appendingPathComponent("layouts")
-        let defaultLayouts = layouts.appendingPathComponent("_default")
+        let defaultLayouts = temporary.appendingPathComponent("themes/fixture/layouts/_default")
         try files.createDirectory(at: defaultLayouts, withIntermediateDirectories: true)
-        try "{{ .Title }} {{ .Content }} {{ with .GitInfo }}git={{ .Hash }}{{ end }}"
+        try "{{ if eq .Title \"Selected\" }}{{ .Content }} {{ with .GitInfo }}git={{ .Hash }}{{ end }}{{ else }}Other article{{ end }}"
             .write(to: defaultLayouts.appendingPathComponent("single.html"), atomically: true, encoding: .utf8)
+        try "{{ .RawContent | jsonify }}"
+            .write(to: defaultLayouts.appendingPathComponent("single.json"), atomically: true, encoding: .utf8)
+        let image = source.appendingPathComponent("static/images/fixture.png")
+        try files.createDirectory(at: image.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1, 2, 3]).write(to: image)
         let selected = posts.appendingPathComponent("selected.md")
         let other = posts.appendingPathComponent("other.md")
         let draft = """
@@ -180,6 +191,8 @@ final class PublishingServiceTests: XCTestCase {
         draft: true
         ---
         Original body
+
+        ![](/images/fixture.png)
         """
         let otherArticle = """
         ---
@@ -193,7 +206,7 @@ final class PublishingServiceTests: XCTestCase {
         try draft.write(to: selected, atomically: true, encoding: .utf8)
         let originalOther = otherArticle.replacingOccurrences(of: "Another change", with: "Original other article")
         try originalOther.write(to: other, atomically: true, encoding: .utf8)
-        try git(["add", "config.toml", ".paopei.json", "layouts", "content"], at: source)
+        try git(["add", "config.toml", ".paopei.json", "static", "content"], at: source)
         try git(["add", "public"], at: source)
         try git(["commit", "-m", "Initial source"], at: source)
         try git(["push", "origin", "main"], at: source)
@@ -211,10 +224,19 @@ final class PublishingServiceTests: XCTestCase {
         XCTAssertEqual(try gitOutput(["rev-parse", "refs/heads/main"], at: temporary.appendingPathComponent("output.git")), originalOutput)
         XCTAssertEqual(try gitOutput(["status", "--porcelain"], at: output), "")
 
+        let config = source.appendingPathComponent("config.toml")
+        let originalConfig = try String(contentsOf: config, encoding: .utf8)
+        try ("cleanDestinationDir = true\n" + originalConfig).write(to: config, atomically: true, encoding: .utf8)
+        let cleanupReview = try PublishingService.prepareReview(configuration, markdown: candidate)
+        XCTAssertTrue(cleanupReview.otherChangedPages.contains { $0.path == "legacy.html" && $0.isDeleted })
+        cleanupReview.workspace.remove()
+        try originalConfig.write(to: config, atomically: true, encoding: .utf8)
+
         let review = try PublishingService.prepareReview(configuration, markdown: candidate)
         defer { review.workspace.remove() }
         XCTAssertEqual(review.articles.map(\.title), ["Other, \"quoted\"", "Selected"])
-        XCTAssertTrue(review.changedFiles.contains("custom/other/index.html"))
+        XCTAssertFalse(review.changedFiles.contains("custom/other/index.html"))
+        XCTAssertTrue(review.changedFiles.contains("custom/other/index.json"))
         XCTAssertTrue(review.changedFiles.contains("posts/selected/index.html"))
         XCTAssertEqual(review.profile.outputRepository, "example/output")
         XCTAssertEqual(review.profile.outputBranch, "main")
@@ -228,6 +250,11 @@ final class PublishingServiceTests: XCTestCase {
         XCTAssertThrowsError(try PublishingService.publish(review))
         try draft.write(to: selected, atomically: true, encoding: .utf8)
 
+        try Data([4, 5, 6]).write(to: image)
+        XCTAssertThrowsError(try PublishingService.publish(review))
+        XCTAssertEqual(try gitOutput(["status", "--porcelain"], at: output), "")
+        try Data([1, 2, 3]).write(to: image)
+
         let sourceHead = try gitOutput(["rev-parse", "HEAD"], at: source)
         let report = try PublishingService.publish(review)
         XCTAssertEqual(report.summary, "投稿が完了しました。")
@@ -236,7 +263,7 @@ final class PublishingServiceTests: XCTestCase {
         let html = try gitOutput(["show", "main:posts/selected/index.html"], at: outputRemote)
         XCTAssertTrue(html.contains("Unsaved changes"))
         XCTAssertTrue(html.contains("git=\(sourceHead)"))
-        XCTAssertTrue(try gitOutput(["show", "main:custom/other/index.html"], at: outputRemote).contains("Another change"))
+        XCTAssertTrue(try gitOutput(["show", "main:custom/other/index.json"], at: outputRemote).contains("Another change"))
         XCTAssertEqual(try gitOutput(["show", "main:legacy.html"], at: outputRemote), "original")
         let sourceRemote = temporary.appendingPathComponent("source.git")
         XCTAssertTrue(try gitOutput(["show", "main:content/posts/selected.md"], at: sourceRemote).contains("draft: false"))

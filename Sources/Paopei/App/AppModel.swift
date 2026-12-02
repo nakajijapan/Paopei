@@ -122,6 +122,7 @@ final class AppModel: ObservableObject {
     }
 
     var isDirty: Bool { postEditor.isDirty }
+    var canCreatePost: Bool { !isPublishing && publishReview == nil }
     var chatAvailability: String {
         switch openRouterAPIKeyStatus {
         case .configured:
@@ -271,6 +272,7 @@ final class AppModel: ObservableObject {
     }
 
     func createPost(title: String, category: String) {
+        guard canCreatePost else { return }
         guard !sourcePath.isEmpty else {
             present(AppError.invalidRepository("設定からHugoソースを選択してください。"))
             return

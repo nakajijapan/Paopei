@@ -201,6 +201,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
+                .disabled(!model.canCreatePost)
                 .help("新規記事を作成")
                 .accessibilityLabel("新規記事を追加")
             }
@@ -596,6 +597,15 @@ private struct PublishReviewSheet: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(article.title)
                             Text(article.path)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if !review.otherChangedPages.isEmpty {
+                        Text("その他の公開ページの変更")
+                            .font(.headline)
+                        ForEach(review.otherChangedPages, id: \.path) { page in
+                            Text(page.isDeleted ? "\(page.path)（削除）" : page.path)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                         }

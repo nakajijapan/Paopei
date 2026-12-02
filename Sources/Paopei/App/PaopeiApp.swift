@@ -55,6 +55,7 @@ struct PaopeiApp: App {
             CommandGroup(after: .newItem) {
                 Button("新規記事") { model.showingNewPost = true }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .disabled(!model.canCreatePost)
             }
 
             CommandGroup(after: .pasteboard) {

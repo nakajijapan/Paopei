@@ -177,6 +177,11 @@ struct PublishReview: Identifiable, Sendable {
         var id: String { path }
     }
 
+    struct ChangedPage: Sendable {
+        let path: String
+        let isDeleted: Bool
+    }
+
     var id: URL { workspace.root }
     let configuration: PublishConfiguration
     let profile: PublishingProfile
@@ -193,6 +198,7 @@ struct PublishReview: Identifiable, Sendable {
     let filesToInstall: [String]
     let changedFiles: [String]
     let articles: [Article]
+    let otherChangedPages: [ChangedPage]
     let buildLog: String
 }
 

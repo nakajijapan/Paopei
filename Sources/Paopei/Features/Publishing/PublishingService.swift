@@ -42,7 +42,7 @@ enum PublishingService {
                 "--source", buildSource.path, "--destination", generated.path, "--noBuildLock",
                 "--clock", ISO8601DateFormatter().string(from: Date())
             ]
-            let environment = ["HUGO_CACHEDIR": workspace.cache.path]
+            let environment = try hugoEnvironment(hugo, source: source, workspace: workspace)
             let buildLog = try run(hugo, hugoArguments, at: buildSource, environment: environment).output
             let generatedTree = try snapshotTree(of: generated, repository: output, index: workspace.root)
             let changedFiles = try changedPaths(from: outputBase, to: generatedTree, at: output)
@@ -62,7 +62,7 @@ enum PublishingService {
             if candidateNeedsSave || sourceBase == nil || localPostChanged {
                 sourcePaths.insert(postPath)
             }
-            let articles = articleChanges(
+            let (articles, articlePages) = articleChanges(
                 published: published,
                 generated: generated,
                 workspace: workspace,
@@ -72,12 +72,17 @@ enum PublishingService {
                 postPath: postPath,
                 markdown: markdown
             )
+            let otherChangedPages = changedFiles.compactMap { path -> PublishReview.ChangedPage? in
+                let page = generated.appendingPathComponent(path)
+                guard page.pathExtension.lowercased() == "html", !articlePages.contains(path) else { return nil }
+                return .init(path: path, isDeleted: !files.fileExists(atPath: page.path))
+            }
             return PublishReview(
                 configuration: configuration, profile: profile, sourceBranch: sourceBranch,
                 sourceHead: sourceHead, sourceBase: sourceBase, outputHead: outputHead, outputBase: outputBase,
                 originalMarkdown: originalMarkdown, markdown: markdown, workspace: workspace,
                 initialTree: initialTree, generatedTree: generatedTree, filesToInstall: filesToInstall,
-                changedFiles: changedFiles, articles: articles, buildLog: buildLog
+                changedFiles: changedFiles, articles: articles, otherChangedPages: otherChangedPages, buildLog: buildLog
             )
         } catch {
             workspace.remove()
@@ -115,6 +120,20 @@ enum PublishingService {
         let validationErrors = FrontMatterParser.validationErrors(markdown: review.markdown, repository: source)
         guard validationErrors.isEmpty else { throw AppError.invalidPost(validationErrors) }
 
+        let imagePaths = FrontMatterParser.imagePaths(in: review.markdown).map {
+            "static/" + ($0.hasPrefix("/") ? String($0.dropFirst()) : $0)
+        }
+        let reviewedSite = review.workspace.content.deletingLastPathComponent()
+        let reviewedImages = try imagePaths.map { path in
+            let reviewedImage = reviewedSite.appendingPathComponent(path)
+            let currentImage = source.appendingPathComponent(path)
+            let reviewedBlob = try imageBlob(at: reviewedImage, path: path, repository: source, scratch: review.workspace.root)
+            guard try imageBlob(at: currentImage, path: path, repository: source, scratch: review.workspace.root) == reviewedBlob else {
+                throw reviewChanged
+            }
+            return (path, reviewedBlob)
+        }
+
         let generated = review.workspace.root.appendingPathComponent("public", isDirectory: true)
         try installGeneratedFiles(review.filesToInstall, from: generated, into: output)
         _ = try run("/usr/bin/git", ["add", "-A"], at: output)
@@ -130,9 +149,6 @@ enum PublishingService {
             try BlogRepository(root: source).save(review.markdown, to: configuration.postURL)
         }
         let postPath = relativePath(of: configuration.postURL, under: source)
-        let imagePaths = FrontMatterParser.imagePaths(in: review.markdown).map {
-            "static/" + ($0.hasPrefix("/") ? String($0.dropFirst()) : $0)
-        }
         let sourcePaths = [postPath, "public"] + imagePaths
         _ = try run("/usr/bin/git", ["--literal-pathspecs", "add", "--"] + sourcePaths, at: source)
         if try hasStagedChanges(at: source) {
@@ -147,7 +163,10 @@ enum PublishingService {
         let stagedSourceChanges = try changedPaths(from: review.sourceHead, to: sourceRevision, at: source)
         guard try gitLine(["rev-parse", "\(outputRevision)^{tree}"], at: output) == review.generatedTree,
               try gitLine(["rev-parse", "\(sourceRevision):\(postPath)"], at: source) == reviewedBlob,
-              Set(stagedSourceChanges).isSubset(of: Set(sourcePaths)) else {
+              Set(stagedSourceChanges).isSubset(of: Set(sourcePaths)),
+              try reviewedImages.allSatisfy({ path, blob in
+                  try gitLine(["rev-parse", "\(sourceRevision):\(path)"], at: source) == blob
+              }) else {
             throw reviewChanged
         }
         let pushesOutput = outputRevision != review.outputBase
@@ -160,6 +179,31 @@ enum PublishingService {
         }
         let summary = pushesOutput || pushesSource ? "投稿が完了しました。" : "Hugoビルドは成功しました。公開差分はありません。"
         return PublishReport(summary: summary, log: log.filter { !$0.isEmpty }.joined(separator: "\n"))
+    }
+
+    private static func imageBlob(at image: URL, path: String, repository: URL, scratch: URL) throws -> String {
+        if try image.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true {
+            let link = try FileManager.default.destinationOfSymbolicLink(atPath: image.path)
+            let linkFile = scratch.appendingPathComponent("image-link")
+            try Data(link.utf8).write(to: linkFile)
+            return try gitLine(["hash-object", "--no-filters", linkFile.path], at: repository)
+        }
+        return try gitLine(["hash-object", "--path", path, image.path], at: repository)
+    }
+
+    private static func hugoEnvironment(
+        _ hugo: String, source: URL, workspace: HugoPreviewWorkspace
+    ) throws -> [String: String] {
+        let config = try run(hugo, ["config", "--format", "json", "--logLevel", "error"], at: source).output
+        let values = try JSONSerialization.jsonObject(with: Data(config.utf8)) as? [String: Any]
+        var environment = ["HUGO_CACHEDIR": workspace.cache.path]
+        if let themesDir = values?["themesdir"] as? String {
+            let directory = URL(fileURLWithPath: themesDir, relativeTo: source).standardizedFileURL
+            if directory != source, !directory.path.hasPrefix(source.path + "/") {
+                environment["HUGO_THEMESDIR"] = directory.path
+            }
+        }
+        return environment
     }
 
     private static func createBuildWorkspace(
@@ -231,8 +275,12 @@ enum PublishingService {
     private static func articleChanges(
         published: String, generated: URL, workspace: HugoPreviewWorkspace, changedFiles: Set<String>,
         sourcePaths: Set<String>, source: URL, postPath: String, markdown: String
-    ) -> [PublishReview.Article] {
+    ) -> ([PublishReview.Article], Set<String>) {
         var articles: [String: PublishReview.Article] = [:]
+        var articlePages = Set<String>()
+        let pagesByStem = Dictionary(grouping: changedFiles) { path in
+            (path as NSString).deletingPathExtension
+        }
         let rows = csvRows(published)
         if let headerIndex = rows.firstIndex(where: { $0.first == "path" && $0.contains("permalink") }),
            let pathIndex = rows[headerIndex].firstIndex(of: "path"),
@@ -250,9 +298,14 @@ enum PublishingService {
                 while !components.isEmpty {
                     let candidate = components.joined(separator: "/")
                     if candidate == "index.html", urlPath != "/" { break }
-                    if changedFiles.contains(candidate),
-                       FileManager.default.fileExists(atPath: generated.appendingPathComponent(candidate).path) {
+                    let variants = pagesByStem[(candidate as NSString).deletingPathExtension] ?? []
+                    let changedPages = variants.filter {
+                        ["html", "json", "xml", "amp", "txt"].contains(($0 as NSString).pathExtension.lowercased())
+                            && FileManager.default.fileExists(atPath: generated.appendingPathComponent($0).path)
+                    }
+                    if !changedPages.isEmpty {
                         articles[path] = .init(path: path, title: row[titleIndex])
+                        articlePages.formUnion(changedPages)
                         break
                     }
                     components.removeFirst()
@@ -266,7 +319,7 @@ enum PublishingService {
             let content = path == postPath ? markdown : try? String(contentsOf: file, encoding: .utf8)
             articles[path] = .init(path: path, title: content.map { FrontMatterParser.parse($0).title } ?? file.lastPathComponent)
         }
-        return articles.values.sorted { $0.path < $1.path }
+        return (articles.values.sorted { $0.path < $1.path }, articlePages)
     }
 
     private static func csvRows(_ text: String) -> [[String]] {
