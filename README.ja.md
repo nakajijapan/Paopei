@@ -30,7 +30,7 @@ open dist/Paopei.app
 
 `make app`はローカル確認用のDebugビルドです。配布用のReleaseビルドにはDeveloper ID署名とAppleの公証が必要です。CI用の証明書や認証情報はGitHub Actionsのシークレットなどに設定し、リポジトリに保存しないでください。
 
-配布前に `make version VERSION=1.2.0` のようにリリース番号を指定し、`Support/Version.xcconfig` の変更をコミットして `main` に反映します。Xcode はこの番号を「Paopei について」の表示バージョンと、Sparkle が比較するビルド番号に使います。
+`make version` で、このチェックアウトに設定されたバージョンを確認できます。配布前に `make version VERSION=1.2.0` のようにリリース番号を指定し、`Support/Version.xcconfig` の変更をコミットして `main` に反映します。Xcode はこの番号を「Paopei について」の表示バージョンと、Sparkle が比較するビルド番号に使います。
 
 反映後、同じ番号で `./scripts/publish-release.sh 1.2.0` を実行します。スクリプトは番号の一致を確認してからタグを作成・送信します。GitHub Actions はテスト、署名、公証を行い、アプリ本体と更新フィードの番号を検証してから公開します。署名・公証に必要なシークレットの事前設定が必要です。
 
