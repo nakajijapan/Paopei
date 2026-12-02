@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 final class HugoPreviewResourcePolicyTests: XCTestCase {
     private let localPort = 13_131

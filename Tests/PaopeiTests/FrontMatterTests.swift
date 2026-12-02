@@ -1,5 +1,5 @@
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 final class FrontMatterTests: XCTestCase {
     func testParsesExistingHugoFrontMatter() {

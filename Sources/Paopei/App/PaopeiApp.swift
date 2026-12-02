@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct NKJBlogPosterApp: App {
+struct PaopeiApp: App {
     @StateObject private var model: AppModel
     #if !SWIFT_PACKAGE
     @State private var updateManager: UpdateManager

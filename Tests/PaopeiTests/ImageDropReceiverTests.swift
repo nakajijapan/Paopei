@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 final class ImageDropReceiverTests: XCTestCase {
     func testPromisedSupportedImageIsCopiedIntoDataInput() throws {

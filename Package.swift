@@ -3,19 +3,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "NKJBlogPoster",
+    name: "Paopei",
     platforms: [.macOS(.v15)],
     products: [
-        .executable(name: "NKJBlogPoster", targets: ["NKJBlogPoster"])
+        .executable(name: "Paopei", targets: ["Paopei"])
     ],
     targets: [
         .executableTarget(
-            name: "NKJBlogPoster",
+            name: "Paopei",
             linkerSettings: [.linkedFramework("Security")]
         ),
         .testTarget(
-            name: "NKJBlogPosterTests",
-            dependencies: ["NKJBlogPoster"]
+            name: "PaopeiTests",
+            dependencies: ["Paopei"]
         )
     ]
 )

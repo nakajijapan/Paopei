@@ -21,13 +21,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A1B2C3D4E5F6000000000004 /* NKJBlogPoster */ = {
+		A1B2C3D4E5F6000000000004 /* Paopei */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
 			};
 			explicitFolders = (
 			);
-			path = Sources/NKJBlogPoster;
+			path = Sources/Paopei;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -48,7 +48,7 @@
 		A1B2C3D4E5F6000000000006 = {
 			isa = PBXGroup;
 			children = (
-				A1B2C3D4E5F6000000000004 /* NKJBlogPoster */,
+				A1B2C3D4E5F6000000000004 /* Paopei */,
 				A1B2C3D4E5F6000000000007 /* Support */,
 				A1B2C3D4E5F6000000000008 /* Frameworks */,
 				A1B2C3D4E5F6000000000009 /* Products */,
@@ -84,9 +84,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A1B2C3D4E5F6000000000011 /* NKJBlogPoster */ = {
+		A1B2C3D4E5F6000000000011 /* Paopei */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A1B2C3D4E5F6000000000012 /* Build configuration list for PBXNativeTarget "NKJBlogPoster" */;
+			buildConfigurationList = A1B2C3D4E5F6000000000012 /* Build configuration list for PBXNativeTarget "Paopei" */;
 			buildPhases = (
 				A1B2C3D4E5F6000000000013 /* Sources */,
 				A1B2C3D4E5F6000000000005 /* Frameworks */,
@@ -97,13 +97,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A1B2C3D4E5F6000000000004 /* NKJBlogPoster */,
+				A1B2C3D4E5F6000000000004 /* Paopei */,
 			);
-			name = NKJBlogPoster;
+			name = Paopei;
 			packageProductDependencies = (
 				A1B2C3D4E5F6000000000025 /* Sparkle */,
 			);
-			productName = NKJBlogPoster;
+			productName = Paopei;
 			productReference = A1B2C3D4E5F6000000000001 /* Paopei.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -122,7 +122,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A1B2C3D4E5F6000000000016 /* Build configuration list for PBXProject "NKJBlogPoster" */;
+			buildConfigurationList = A1B2C3D4E5F6000000000016 /* Build configuration list for PBXProject "Paopei" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -140,7 +140,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A1B2C3D4E5F6000000000011 /* NKJBlogPoster */,
+				A1B2C3D4E5F6000000000011 /* Paopei */,
 			);
 		};
 /* End PBXProject section */
@@ -204,7 +204,6 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = net.nakajijapan.paopei;
-				EXECUTABLE_NAME = NKJBlogPoster;
 				PRODUCT_NAME = Paopei;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -225,7 +224,6 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = net.nakajijapan.paopei;
-				EXECUTABLE_NAME = NKJBlogPoster;
 				PRODUCT_NAME = Paopei;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -236,7 +234,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A1B2C3D4E5F6000000000012 /* Build configuration list for PBXNativeTarget "NKJBlogPoster" */ = {
+		A1B2C3D4E5F6000000000012 /* Build configuration list for PBXNativeTarget "Paopei" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1B2C3D4E5F6000000000019 /* Debug */,
@@ -245,7 +243,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1B2C3D4E5F6000000000016 /* Build configuration list for PBXProject "NKJBlogPoster" */ = {
+		A1B2C3D4E5F6000000000016 /* Build configuration list for PBXProject "Paopei" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1B2C3D4E5F6000000000017 /* Debug */,

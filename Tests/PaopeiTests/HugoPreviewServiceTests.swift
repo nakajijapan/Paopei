@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 final class HugoPreviewServiceTests: XCTestCase {
     func testRelativeContentPathRejectsPostOutsideRepositoryContent() throws {

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 final class OpenRouterClientTests: XCTestCase {
     private let apiKey = "fake-openrouter-key"

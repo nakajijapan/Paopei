@@ -1,6 +1,6 @@
 # 更新カードの確認
 
-Xcode で [UpdateNoticeCard.swift](../Sources/NKJBlogPoster/Features/Updates/UpdateNoticeCard.swift) を開くと、通知なし・更新あり・ダウンロード中・失敗のプレビューを確認できます。
+Xcode で [UpdateNoticeCard.swift](../Sources/Paopei/Features/Updates/UpdateNoticeCard.swift) を開くと、通知なし・更新あり・ダウンロード中・失敗のプレビューを確認できます。
 
 ## 実アプリで新版を再現する
 

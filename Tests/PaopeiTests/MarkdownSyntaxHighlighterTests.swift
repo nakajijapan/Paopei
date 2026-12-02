@@ -1,6 +1,6 @@
 import AppKit
 import XCTest
-@testable import NKJBlogPoster
+@testable import Paopei
 
 @MainActor
 final class MarkdownSyntaxHighlighterTests: XCTestCase {
