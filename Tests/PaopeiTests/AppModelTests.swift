@@ -5,6 +5,88 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
+    func testImageGenerationUsesConversationAndKeepsResultOutOfArticleUntilAdded() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let imageService = MockImageService()
+        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+                             apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        model.chatMessages = [ChatMessage(role: .user, text: "猫の記事です"),
+                              ChatMessage(role: .assistant, text: "水彩画が合います")]
+        let original = model.editorText
+        model.chatInput = "青い背景で描いて"
+        model.generateChatImage()
+        await waitForGeneration(model)
+        let prompt = await imageService.lastPrompt
+        XCTAssertTrue(prompt.contains("猫の記事です"))
+        XCTAssertTrue(prompt.contains("水彩画が合います"))
+        XCTAssertTrue(prompt.contains("青い背景で描いて"))
+        XCTAssertEqual(model.chatMessages.last?.imageData, Data([1, 2, 3]))
+        XCTAssertEqual(model.editorText, original)
+    }
+
+    func testImageGenerationSendsBoundedArticleContextForNewConversation() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let imageService = MockImageService()
+        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+                             apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        model.editorText = "本文の先頭" + String(repeating: "あ", count: 12_000) + "送信されない末尾"
+        model.chatInput = "この記事に合う画像を作って"
+        model.generateChatImage()
+        await waitForGeneration(model)
+        let prompt = await imageService.lastPrompt
+        XCTAssertTrue(prompt.contains("本文の先頭"))
+        XCTAssertFalse(prompt.contains("送信されない末尾"))
+        XCTAssertTrue(prompt.contains("この記事に合う画像を作って"))
+        let article = try XCTUnwrap(prompt.components(separatedBy: "記事:\n").last?.components(separatedBy: "\n会話:").first)
+        XCTAssertEqual(article.count, 12_000)
+    }
+
+    func testImageGenerationFromEarlierMessagePreservesDraftAndUsesEarlierContext() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let imageService = MockImageService()
+        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+                             apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        let request = ChatMessage(role: .user, text: "猫の絵を作って")
+        model.chatMessages = [ChatMessage(role: .assistant, text: "水彩がよいです"), request,
+                              ChatMessage(role: .assistant, text: "後の会話")]
+        model.chatInput = "書きかけの別の相談"
+        model.generateChatImage(from: request.id)
+        await waitForGeneration(model)
+        let prompt = await imageService.lastPrompt
+        XCTAssertTrue(prompt.contains("猫の絵を作って"))
+        XCTAssertTrue(prompt.contains("水彩がよいです"))
+        XCTAssertFalse(prompt.contains("後の会話"))
+        XCTAssertEqual(model.chatInput, "書きかけの別の相談")
+        XCTAssertEqual(model.chatMessages.last?.imageData, Data([1, 2, 3]))
+    }
+
+    func testImageImportRestoresEditorAndRemovesImageWhenSaveFails() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let model = AppModel(defaults: fixture.defaults, apiKeyStore: fixture.apiKeyStore,
+                             sourcePath: fixture.root.path)
+        model.load()
+        model.selectedPost = post(title: "保存できない記事", date: nil, isDraft: true)
+        model.editorText = "保存前の未保存の本文"
+        let original = model.editorText
+        model.importImages([.data(Data([1, 2, 3]), fileExtension: "png")])
+        for _ in 0..<100 where model.isImportingImages {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(model.isImportingImages)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertEqual(model.editorText, original)
+        let imageRoot = fixture.root.appendingPathComponent("static/images/posts")
+        let files = FileManager.default.enumerator(at: imageRoot, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+        XCTAssertFalse(files.contains(where: { $0.pathExtension == "png" }))
+    }
+
     func testUnconfiguredSourceDoesNotLoadOrCreatePosts() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
@@ -1271,5 +1353,16 @@ private struct Fixture {
     func cleanup() {
         try? FileManager.default.removeItem(at: root)
         defaults.removePersistentDomain(forName: suiteName)
+    }
+}
+
+private actor MockImageService: ChatDraftServing {
+    private(set) var lastPrompt = ""
+    func generate(_ request: ChatDraftRequest) async throws -> ChatDraftResponse {
+        throw OpenRouterError.network
+    }
+    func generateImage(prompt: String) async throws -> Data {
+        lastPrompt = prompt
+        return Data([1, 2, 3])
     }
 }

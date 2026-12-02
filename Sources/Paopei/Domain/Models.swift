@@ -60,12 +60,14 @@ struct ChatMessage: Identifiable, Sendable, Equatable {
     let role: Role
     let text: String
     let citations: [WebCitation]
+    let imageData: Data?
 
-    init(id: UUID = UUID(), role: Role, text: String, citations: [WebCitation] = []) {
+    init(id: UUID = UUID(), role: Role, text: String, citations: [WebCitation] = [], imageData: Data? = nil) {
         self.id = id
         self.role = role
         self.text = text
         self.citations = citations
+        self.imageData = imageData
     }
 }
 

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 protocol ChatDraftServing: Sendable {
@@ -7,9 +8,14 @@ protocol ChatDraftServing: Sendable {
         onDelta: @escaping @MainActor @Sendable (ChatDraftStreamDelta) -> Void
     ) async throws -> ChatDraftResponse
     func fetchModels() async throws -> [OpenRouterModel]
+    func generateImage(prompt: String) async throws -> Data
 }
 
 extension ChatDraftServing {
+    func generateImage(prompt: String) async throws -> Data {
+        throw OpenRouterError.network
+    }
+
     func stream(
         _ request: ChatDraftRequest,
         onDelta: @escaping @MainActor @Sendable (ChatDraftStreamDelta) -> Void
@@ -268,6 +274,33 @@ struct ChatDraftService: ChatDraftServing {
         return ChatDraftResponse(content: value, citations: citations)
     }
 
+    /// The image API returns inline bytes; validate and normalize them to PNG for the blog image repository.
+    func generateImage(prompt: String) async throws -> Data {
+        let apiKey = try loadAPIKey()
+        let payload = ImageGenerationRequest(model: "bytedance-seed/seedream-4.5", prompt: prompt)
+        var request = URLRequest(url: baseURL.appendingPathComponent("images"))
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        do { request.httpBody = try JSONEncoder().encode(payload) }
+        catch { throw OpenRouterError.encode }
+        let response = try await perform(request, apiKeyToRemove: apiKey)
+        let decoded: ImageGenerationResponse
+        do { decoded = try JSONDecoder().decode(ImageGenerationResponse.self, from: response) }
+        catch { throw OpenRouterError.decode }
+        guard let encoded = decoded.data.first?.b64JSON,
+              encoded.utf8.count <= 28_000_000,
+              let bytes = Data(base64Encoded: encoded),
+              !bytes.isEmpty,
+              let bitmap = NSBitmapImageRep(data: bytes),
+              bitmap.pixelsWide > 0, bitmap.pixelsHigh > 0,
+              bitmap.pixelsWide <= 8_192, bitmap.pixelsHigh <= 8_192,
+              let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw OpenRouterError.decode
+        }
+        return png
+    }
+
     func fetchModels() async throws -> [OpenRouterModel] {
         let apiKey = try loadAPIKey()
         var request = URLRequest(url: baseURL.appendingPathComponent("models"))
@@ -432,6 +465,7 @@ struct ChatDraftService: ChatDraftServing {
             taskInstructions = """
             質問や執筆相談に、簡潔で具体的な日本語で回答してください。
             記事全文は出力せず、相談への回答だけを返してください。
+            画像の生成を依頼されたときは、送信済みの依頼にある「この依頼で画像を生成」を押すか、入力欄に画像の依頼を書いて「画像を生成」を押すよう案内してください。ユーザー自身に画像を制作させるよう勧めないでください。
             """
         case .edit:
             let standard = ArticlePromptSettings.defaults.editingInstructions
@@ -619,4 +653,22 @@ private struct ErrorResponse: Decodable {
 
 private struct ModelsResponse: Decodable {
     let data: [OpenRouterModel]
+}
+
+private struct ImageGenerationRequest: Encodable {
+    let model: String
+    let prompt: String
+    let responseFormat = "b64_json"
+    enum CodingKeys: String, CodingKey {
+        case model, prompt
+        case responseFormat = "response_format"
+    }
+}
+
+private struct ImageGenerationResponse: Decodable {
+    struct Image: Decodable {
+        let b64JSON: String?
+        enum CodingKeys: String, CodingKey { case b64JSON = "b64_json" }
+    }
+    let data: [Image]
 }

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import XCTest
 @testable import Paopei
@@ -18,6 +19,42 @@ final class OpenRouterClientTests: XCTestCase {
         settingsDefaults.removePersistentDomain(forName: settingsSuiteName)
         settingsDefaults = nil
         super.tearDown()
+    }
+
+    func testImageGenerationUsesImagesAPIAndDecodesPNG() async throws {
+        let service = makeService()
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).base64EncodedString()
+        URLProtocolStub.handler = { request in
+            XCTAssertEqual(request.url?.absoluteString, "https://openrouter.test/api/v1/images")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fake-openrouter-key")
+            let body = try XCTUnwrap(Self.requestBody(request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+            XCTAssertEqual(json["model"], "bytedance-seed/seedream-4.5")
+            XCTAssertEqual(json["prompt"], "青い空")
+            XCTAssertEqual(json["response_format"], "b64_json")
+            return Self.response(request: request, json: "{\"data\":[{\"b64_json\":\"\(png)\"}]}")
+        }
+        let result = try await service.generateImage(prompt: "青い空")
+        XCTAssertEqual(Array(result.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
+    }
+
+    func testImageGenerationRejectsInvalidImageData() async throws {
+        let service = makeService()
+        URLProtocolStub.handler = { request in
+            Self.response(request: request, json: "{\"data\":[{\"b64_json\":\"bm90IGFuIGltYWdl\"}]}")
+        }
+        do {
+            _ = try await service.generateImage(prompt: "青い空")
+            XCTFail("invalid image should fail")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, OpenRouterError.decode.localizedDescription)
+        }
     }
 
     func testPOSTUsesExpectedURLHeadersDefaultModelAndMessageOrder() async throws {
