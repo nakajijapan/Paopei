@@ -384,7 +384,12 @@ struct ContentView: View {
                         }
                         ForEach(model.chatMessages) { message in
                             if message.role != .assistant || !message.text.isEmpty {
-                                ChatBubble(message: message)
+                                ChatBubble(
+                                    message: message,
+                                    canGenerateImage: model.selectedPost != nil && model.isChatAvailable && !model.isGenerating,
+                                    addImage: { data in model.importImages([.data(data, fileExtension: "png")]) },
+                                    generateImage: { model.generateChatImage(from: message.id) }
+                                )
                                     .id(message.id)
                             }
                         }
@@ -477,7 +482,19 @@ struct ContentView: View {
                     .padding(6)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityLabel("チャット入力")
+                Text("画像生成は記事の先頭12,000文字と直近の会話を送信し、OpenRouter の利用料金が発生します。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 HStack {
+                    if !model.isGenerating {
+                        Button {
+                            model.generateChatImage()
+                        } label: {
+                            Label("画像を生成", systemImage: "photo.badge.plus")
+                        }
+                        .disabled(!model.canSendChat)
+                        .help("入力した依頼、記事の先頭12,000文字、直近の会話を画像生成モデルに送信します。利用料金が発生します")
+                    }
                     Spacer()
                     if model.isGenerating {
                         Button { model.cancelChatGeneration() } label: {
@@ -1724,6 +1741,9 @@ struct OpenRouterSettingsView: View {
 
 private struct ChatBubble: View {
     let message: ChatMessage
+    let canGenerateImage: Bool
+    let addImage: (Data) -> Void
+    let generateImage: () -> Void
     @State private var didCopyResponse = false
 
     var body: some View {
@@ -1742,6 +1762,15 @@ private struct ChatBubble: View {
         if message.role == .assistant {
             VStack(alignment: .leading, spacing: 10) {
                 ChatMarkdownRenderer(markdown: message.text)
+                if let data = message.imageData, let image = NSImage(data: data) {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 360, maxHeight: 300)
+                        .accessibilityLabel("生成された画像")
+                    Button("記事に追加") { addImage(data) }
+                        .help("画像を保存し記事の末尾に追加します")
+                }
                 HStack {
                     Spacer()
                     Button {
@@ -1781,6 +1810,14 @@ private struct ChatBubble: View {
                     }
                 }
             }
+        } else if message.role == .user {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(message.text)
+                Button("この依頼で画像を生成", action: generateImage)
+                    .font(.caption)
+                    .disabled(!canGenerateImage)
+                    .help("記事の先頭12,000文字と、この依頼までの会話を送信します。OpenRouter の利用料金が発生します")
+            }
         } else {
             Text(message.text)
         }
@@ -1797,7 +1834,7 @@ private struct ChatBubble: View {
 
 private struct ChatGeneratingBubble: View {
     static let scrollID = "chat-generating-bubble"
-    private static let label = "GLM 5.3 Flashが応答を生成しています…"
+    private static let label = "生成しています…"
 
     var body: some View {
         HStack {

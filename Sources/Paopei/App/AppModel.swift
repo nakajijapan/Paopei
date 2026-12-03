@@ -472,6 +472,65 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Generates an image only after the user explicitly chooses the image action.
+    func generateChatImage(from messageID: UUID? = nil) {
+        let sourceMessage: ChatMessage?
+        if let messageID {
+            guard let found = chatMessages.first(where: { $0.id == messageID && $0.role == .user }) else { return }
+            sourceMessage = found
+        } else {
+            sourceMessage = nil
+        }
+        let message = (sourceMessage?.text ?? chatInput).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty, let selectedPost, isChatAvailable, !isGenerating else { return }
+        let targetPostURL = selectedPost.url
+        let previousMessages: [ChatMessage]
+        if let messageID, let index = chatMessages.firstIndex(where: { $0.id == messageID }) {
+            previousMessages = Array(chatMessages.prefix(index))
+        } else {
+            previousMessages = chatMessages
+        }
+        let history = previousMessages.filter { $0.role == .user || $0.role == .assistant }.suffix(6)
+        let context = history.map { message in
+            let role = message.role == .user ? "ユーザー" : "アシスタント"
+            return "\(role): \(message.text.prefix(2_000))"
+        }.joined(separator: "\n")
+        let articleContext = String(editorText.prefix(12_000))
+        let prompt = "会話と記事を参考に、最後の依頼に沿う画像を1枚作成してください。記事は先頭から最大12,000文字です。\n記事:\n\(articleContext)\n会話:\n\(context)\n画像の依頼:\n\(message)"
+        if messageID == nil { chatInput = "" }
+        let userMessage = ChatMessage(role: .user, text: message)
+        appendChatMessage(userMessage)
+        updateSelectedChatSessionTitle(with: message)
+        pendingUserMessageID = userMessage.id
+        pendingAssistantMessageID = nil
+        isGenerating = true
+        let id = UUID()
+        generationID = id
+        generationTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if self.generationID == id {
+                    self.isGenerating = false
+                    self.generationID = nil
+                    self.pendingUserMessageID = nil
+                    self.pendingAssistantMessageID = nil
+                    self.generationTask = nil
+                }
+            }
+            do {
+                let data = try await self.chatService.generateImage(prompt: prompt)
+                try Task.checkCancellation()
+                guard self.generationID == id, self.selectedPost?.url == targetPostURL else { return }
+                self.appendChatMessage(ChatMessage(role: .assistant, text: "画像を生成しました。", imageData: data))
+            } catch is CancellationError {
+                return
+            } catch {
+                guard self.generationID == id else { return }
+                self.appendChatMessage(ChatMessage(role: .system, text: error.localizedDescription))
+            }
+        }
+    }
+
     func applyProposal() {
         guard !isPublishing, let proposal = chatProposal else { return }
         do {
@@ -657,8 +716,14 @@ final class AppModel: ObservableObject {
                 }
                 guard !importedImages.isEmpty else { return }
                 let markdown = importedImages.map(\.markdown).joined(separator: "\n")
+                let previousText = editorText
                 editorText = ImageInsertionUseCase.appending(markdown, to: editorText)
-                try save()
+                do {
+                    try save()
+                } catch {
+                    editorText = previousText
+                    throw error
+                }
                 statusMessage = "\(importedImages.count)枚の画像を保存し、記事末尾へ追加しました"
             } catch {
                 for image in importedImages {
