@@ -12,7 +12,11 @@ app:
 	./scripts/build-app.sh
 
 version:
-	./scripts/version.sh set "$(VERSION)"
+	@if [ -n "$(VERSION)" ]; then \
+		./scripts/version.sh set "$(VERSION)"; \
+	else \
+		./scripts/version.sh show; \
+	fi
 
 # Requires Developer ID, Apple notarization credentials, and the Sparkle signing seed.
 # Example: make release VERSION=1.2.0
