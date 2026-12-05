@@ -165,9 +165,9 @@ struct ChatSession: Identifiable, Sendable, Equatable {
         self.proposal = proposal
     }
 
-    mutating func setTitle(from message: String) {
+    static func title(from message: String) -> String {
         let prefix = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
-        title = prefix.isEmpty ? Self.defaultTitle : prefix
+        return prefix.isEmpty ? Self.defaultTitle : prefix
     }
 }
 

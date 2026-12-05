@@ -1,6 +1,10 @@
 import Foundation
 import SQLite3
 
+enum ChatHistoryError: Error {
+    case deletedSession
+}
+
 /// One local database for all articles. Each change touches only the affected conversation or message.
 final class ChatHistoryStore {
     private let directory: URL
@@ -32,51 +36,75 @@ final class ChatHistoryStore {
         self.now = now
     }
 
+    var currentDate: Date { now() }
+
     deinit { sqlite3_close(database) }
 
     func cleanUpIfPresent() throws {
         if FileManager.default.fileExists(atPath: databaseURL.path) { try prepare() }
     }
 
-    func load(for article: URL) throws -> (sessions: [ChatSession], selectedID: UUID) {
+    typealias History = (sessions: [ChatSession], selectedID: UUID)
+
+    /// When an open session disappeared, start fresh instead of borrowing another session's context.
+    func load(for article: URL, preferring openID: UUID? = nil) throws -> History {
         try prepare()
-        return try transaction { try read(article) }
+        return try transaction { try read(article, preferring: openID) }
     }
 
-    private func read(_ article: URL) throws -> (sessions: [ChatSession], selectedID: UUID) {
-        let path = key(article)
+    private func read(_ article: URL, preferring openID: UUID? = nil) throws -> History {
         var sessions: [ChatSession] = []
-        var selectedID: UUID?
-        var indices: [String: Int] = [:]
-        try run("SELECT id, selected FROM sessions WHERE article = ? ORDER BY rowid", [path]) { row in
-            let rawID = String(cString: sqlite3_column_text(row, 0))
-            guard let id = UUID(uuidString: rawID) else { throw CocoaError(.fileReadCorruptFile) }
-            indices[rawID] = sessions.count
-            sessions.append(ChatSession(id: id))
-            if sqlite3_column_int(row, 1) != 0 { selectedID = id }
-        }
+        var savedSelection: UUID?
+        var emptyIDs: [UUID] = []
         try run("""
-            SELECT m.session, m.payload FROM messages m JOIN sessions s ON s.id = m.session
-            WHERE s.article = ? ORDER BY m.rowid
-            """, [path]) { row in
-            let sessionID = String(cString: sqlite3_column_text(row, 0))
-            guard let index = indices[sessionID], let bytes = sqlite3_column_blob(row, 1) else {
+            SELECT s.id, s.selected, (SELECT t.title FROM messages m JOIN message_titles t ON t.message = m.id
+                WHERE m.session = s.id ORDER BY m.rowid LIMIT 1),
+                EXISTS (SELECT 1 FROM messages m WHERE m.session = s.id)
+            FROM sessions s WHERE s.article = ? ORDER BY s.rowid
+            """, [key(article)]) { row in
+            guard let id = UUID(uuidString: String(cString: sqlite3_column_text(row, 0))) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            let payload = Data(bytes: bytes, count: Int(sqlite3_column_bytes(row, 1)))
-            let message = try PropertyListDecoder().decode(ChatMessage.self, from: payload)
-            sessions[index].messages.append(message)
-            if message.role == .user, sessions[index].title == ChatSession.defaultTitle {
-                sessions[index].setTitle(from: message.text)
-            }
+            let empty = sqlite3_column_int(row, 3) == 0
+            let title = sqlite3_column_text(row, 2).map { String(cString: $0) }
+            sessions.append(ChatSession(id: id, title: title ?? (empty ? ChatSession.defaultTitle : "保存済みのチャット")))
+            if sqlite3_column_int(row, 1) != 0 { savedSelection = id }
+            if empty { emptyIDs.append(id) }
         }
-        if sessions.isEmpty {
+        let selected: UUID
+        if let openID, sessions.contains(where: { $0.id == openID }) {
+            selected = openID
+        } else if let fallback = openID == nil ? (savedSelection ?? sessions.first?.id) : emptyIDs.first {
+            selected = fallback
+            if openID != nil { try markSelected(selected, article: article) }
+        } else {
             let session = ChatSession()
             try insert(session.id, article: article)
+            try markSelected(session.id, article: article)
+            selected = session.id
             sessions.append(session)
         }
+
+        guard let index = sessions.firstIndex(where: { $0.id == selected }) else { throw CocoaError(.fileReadCorruptFile) }
+        var messages: [ChatMessage] = []
+        try run("""
+            SELECT m.payload, t.title FROM messages m LEFT JOIN message_titles t ON t.message = m.id
+            WHERE m.session = ? ORDER BY m.rowid
+            """, [.text(selected.uuidString)]) { row in
+            guard let bytes = sqlite3_column_blob(row, 0) else { throw CocoaError(.fileReadCorruptFile) }
+            let payload = Data(bytes: bytes, count: Int(sqlite3_column_bytes(row, 0)))
+            let message = try PropertyListDecoder().decode(ChatMessage.self, from: payload)
+            messages.append(message)
+            // Backfill older archives as each conversation is opened, without loading other conversations' images.
+            if message.role == .user, sqlite3_column_type(row, 1) == SQLITE_NULL {
+                try recordTitle(for: message)
+            }
+        }
+        sessions[index].messages = messages
+        sessions[index].title = ChatSession.defaultTitle
+        if let first = messages.first(where: { $0.role == .user }) { sessions[index].title = ChatSession.title(from: first.text) }
         lastReadVersion = try dataVersion()
-        return (sessions, selectedID ?? sessions[0].id)
+        return (sessions, selected)
     }
 
     func create(_ id: UUID, for article: URL) throws {
@@ -87,18 +115,40 @@ final class ChatHistoryStore {
         }
     }
 
-    func select(_ id: UUID, for article: URL) throws {
+    func select(_ id: UUID, for article: URL) throws -> History {
         try prepare()
-        try markSelected(id, article: article)
+        return try transaction {
+            let history = try read(article, preferring: id)
+            try markSelected(history.selectedID, article: article)
+            return history
+        }
     }
 
-    func save(_ message: ChatMessage, in session: UUID) throws {
+    func contains(_ id: UUID) throws -> Bool {
         try prepare()
+        var found = false
+        try run("SELECT 1 FROM sessions WHERE id = ?", [.text(id.uuidString)]) { _ in found = true }
+        return found
+    }
+
+    func save(_ message: ChatMessage, in session: UUID, created: Date? = nil) throws {
+        try prepare()
+        let date = created ?? now()
+        guard date.timeIntervalSince(now()) >= -Self.retention else { return }
         let payload = try PropertyListEncoder().encode(message)
-        try run("""
-            INSERT INTO messages (id, session, created, payload) VALUES (?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
-            """, [.text(message.id.uuidString), .text(session.uuidString), .number(now().timeIntervalSince1970), .blob(payload)])
+        try transaction {
+            try run("""
+                INSERT INTO messages (id, session, created, payload) SELECT ?, id, ?, ? FROM sessions WHERE id = ?
+                ON CONFLICT(id) DO UPDATE SET payload = excluded.payload
+                """, [.text(message.id.uuidString), .number(date.timeIntervalSince1970), .blob(payload), .text(session.uuidString)])
+            guard sqlite3_changes(database) != 0 else { throw ChatHistoryError.deletedSession }
+            if message.role == .user { try recordTitle(for: message) }
+        }
+    }
+
+    private func recordTitle(for message: ChatMessage) throws {
+        try run("INSERT OR IGNORE INTO message_titles (message, title) VALUES (?, ?)",
+                [.text(message.id.uuidString), .text(ChatSession.title(from: message.text))])
     }
 
     func removeMessage(_ id: UUID) throws {
@@ -106,7 +156,7 @@ final class ChatHistoryStore {
         try run("DELETE FROM messages WHERE id = ?", [.text(id.uuidString)])
     }
 
-    func delete(_ id: UUID, selecting replacement: UUID?, for article: URL) throws -> (sessions: [ChatSession], selectedID: UUID) {
+    func delete(_ id: UUID, selecting replacement: UUID?, for article: URL) throws -> History {
         try prepare()
         // Loading the replacement in the same transaction also sees conversations created by another window.
         return try transaction {
@@ -144,7 +194,7 @@ final class ChatHistoryStore {
                 throw failure
             }
             do {
-                sqlite3_busy_timeout(database, 2_000)
+                sqlite3_busy_timeout(database, 150)
                 try run("PRAGMA foreign_keys = ON")
                 try run("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, article TEXT NOT NULL, created REAL NOT NULL, selected INTEGER NOT NULL)")
                 try run("CREATE INDEX IF NOT EXISTS session_article ON sessions(article)")
@@ -155,6 +205,10 @@ final class ChatHistoryStore {
                     """)
                 try run("CREATE INDEX IF NOT EXISTS message_session ON messages(session)")
                 try run("CREATE INDEX IF NOT EXISTS message_created ON messages(created)")
+                try run("""
+                    CREATE TABLE IF NOT EXISTS message_titles (
+                        message TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, title TEXT NOT NULL)
+                    """)
             } catch {
                 sqlite3_close(database)
                 database = nil
@@ -169,6 +223,7 @@ final class ChatHistoryStore {
             try run("DELETE FROM sessions WHERE created < ? AND NOT EXISTS (SELECT 1 FROM messages WHERE session = sessions.id)", [cutoff])
         }
         lastCleanup = date
+        lastReadVersion = nil
     }
 
     private func transaction<T>(_ body: () throws -> T) throws -> T {

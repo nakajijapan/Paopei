@@ -60,6 +60,53 @@ final class ChatHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try second.load(for: article).sessions.first?.messages, [])
     }
 
+    func testReplacingDeletedOpenSessionWithAnExistingEmptyChatPersistsSelection() throws {
+        let store = ChatHistoryStore(directory: directory)
+        let article = directory.appending(path: "article.md")
+        let deleted = try store.load(for: article).selectedID
+        let empty = UUID()
+        try store.create(empty, for: article)
+        let unrelated = UUID()
+        try store.create(unrelated, for: article)
+        try store.save(ChatMessage(role: .user, text: "別の話題"), in: unrelated)
+        _ = try store.delete(deleted, selecting: unrelated, for: article)
+
+        let active = try store.load(for: article, preferring: deleted)
+        XCTAssertEqual(active.selectedID, empty)
+        let question = ChatMessage(role: .user, text: "次の質問")
+        try store.save(question, in: active.selectedID)
+        let reopened = try ChatHistoryStore(directory: directory).load(for: article)
+        XCTAssertEqual(reopened.selectedID, empty)
+        XCTAssertEqual(reopened.sessions.first(where: { $0.id == empty })?.messages, [question])
+    }
+
+    func testPickerReadsOnlySelectedPayloadAndOlderArchivesFillTitlesWhenOpened() throws {
+        let store = ChatHistoryStore(directory: directory)
+        let article = directory.appending(path: "article.md")
+        let older = try store.load(for: article).selectedID
+        try store.save(ChatMessage(role: .user, text: "古い画像チャット"), in: older)
+        let image = ChatMessage(role: .assistant, text: "画像", imageData: Data(repeating: 42, count: 1_000_000))
+        try store.save(image, in: older)
+        let selected = UUID()
+        try store.create(selected, for: article)
+        let answer = ChatMessage(role: .user, text: "選択中")
+        try store.save(answer, in: selected)
+        let connection = try ChatHistoryTestConnection(directory: directory)
+        try connection.execute("DROP TABLE message_titles")
+        let reopened = ChatHistoryStore(directory: directory)
+        let initial = try reopened.load(for: article)
+        XCTAssertEqual(initial.selectedID, selected)
+        XCTAssertEqual(initial.sessions.first(where: { $0.id == older })?.messages, [])
+        XCTAssertEqual(try reopened.select(older, for: article).sessions.first?.messages.last, image)
+
+        try connection.execute("UPDATE messages SET payload = x'ff' WHERE id = '\(image.id.uuidString)'")
+        let other = try reopened.select(selected, for: article)
+        XCTAssertEqual(other.sessions.map(\.title), ["古い画像チャット", "選択中"])
+        XCTAssertEqual(other.sessions.first(where: { $0.id == selected })?.messages, [answer])
+        XCTAssertThrowsError(try reopened.select(older, for: article))
+        XCTAssertEqual(try reopened.load(for: article).selectedID, selected)
+    }
+
     func testUnreadableHistoryIsReportedAndPreserved() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appending(path: "history.sqlite3")

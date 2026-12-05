@@ -462,6 +462,137 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.chatMessages.isEmpty)
     }
 
+    func testDeletingGeneratingConversationDiscardsResponsesAndNextRequestStartsFresh() async throws {
+        enum Response: CaseIterable { case text, partialError, edit, image, error }
+        for kind in Response.allCases {
+            let fixture = try Fixture()
+            defer { fixture.cleanup() }
+            let state = MockChatState(responses: [kind == .edit ? fixture.markdown : "完了", "新しい回答"])
+            let service: any ChatDraftServing
+            switch kind {
+            case .text, .edit: service = MockChatService(state: state)
+            case .partialError: service = PartialThenThrowChatService()
+            case .image: service = MockImageService()
+            case .error: service = ThrowingChatService()
+            }
+            let model = fixture.makeModel(chatService: service, apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+            model.load()
+            let article = try XCTUnwrap(model.selectedPost?.url)
+            let deleted = try XCTUnwrap(model.selectedChatSessionID)
+            model.chatMode = kind == .edit ? .edit : .consultation
+            model.chatInput = "削除する会話"
+            if kind == .image { model.generateChatImage() } else { model.sendChat() }
+            let replacement = try fixture.historyStore.delete(deleted, selecting: nil, for: article).selectedID
+            await waitForGeneration(model)
+            XCTAssertFalse(model.isGenerating)
+            XCTAssertEqual(model.selectedChatSessionID, replacement)
+            XCTAssertTrue(model.chatMessages.isEmpty)
+            XCTAssertNil(model.chatProposal)
+            XCTAssertEqual(try fixture.historyStore.load(for: article).sessions.flatMap(\.messages), [])
+            if kind == .text {
+                model.chatInput = "次の質問"
+                model.sendChat()
+                await waitForGeneration(model)
+                let requests = await state.recordedRequests()
+                XCTAssertEqual(requests.last?.history, [])
+                XCTAssertEqual(model.chatMessages.map(\.text), ["次の質問", "新しい回答"])
+            }
+        }
+    }
+
+    func testLockedHistoryKeepsDraftThenRetriesCompletedAnswerInOriginalConversation() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let state = MockChatState(responses: ["回答"])
+        let model = fixture.makeModel(chatService: MockChatService(state: state), apiKeyStore: fixture.apiKeyStore,
+                                      sourcePath: fixture.root.path)
+        model.load()
+        let article = try XCTUnwrap(model.selectedPost?.url)
+        let session = try XCTUnwrap(model.selectedChatSessionID)
+        let connection = try ChatHistoryTestConnection(directory: fixture.root.appending(path: "chat-history"))
+        try connection.execute("BEGIN IMMEDIATE")
+        model.chatInput = "保持する質問"
+        model.sendChat()
+        XCTAssertEqual(model.chatInput, "保持する質問")
+        XCTAssertFalse(model.isGenerating)
+        XCTAssertTrue(model.chatMessages.isEmpty)
+        let noRequests = await state.recordedRequests()
+        XCTAssertTrue(noRequests.isEmpty)
+        try connection.execute("ROLLBACK")
+
+        model.sendChat()
+        try connection.execute("BEGIN IMMEDIATE")
+        await waitForGeneration(model)
+        XCTAssertEqual(model.chatMessages.map(\.text), ["保持する質問", "回答"])
+        let next = try XCTUnwrap(model.posts.first { $0.url != article })
+        try model.select(next)
+        try connection.execute("ROLLBACK")
+        let archive = fixture.historyStore
+        var messages: [ChatMessage] = []
+        for _ in 0..<50 {
+            messages = try archive.load(for: article).sessions.first(where: { $0.id == session })?.messages ?? []
+            if messages.count == 2 { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(messages.map(\.text), ["保持する質問", "回答"])
+        XCTAssertEqual(try archive.load(for: next.url).sessions.flatMap(\.messages), [])
+    }
+
+    func testRetryDiscardsQueuedAnswerWhenItsSessionWasDeletedDuringOutage() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let state = MockChatState(responses: ["保存待ちの回答", "新規回答"])
+        let model = fixture.makeModel(chatService: MockChatService(state: state), apiKeyStore: fixture.apiKeyStore,
+                                      sourcePath: fixture.root.path)
+        model.load()
+        let old = try XCTUnwrap(model.selectedChatSessionID)
+        let article = try XCTUnwrap(model.selectedPost?.url)
+        let connection = try ChatHistoryTestConnection(directory: fixture.root.appending(path: "chat-history"))
+        model.chatInput = "元の質問"
+        model.sendChat()
+        try connection.execute("BEGIN IMMEDIATE")
+        await waitForGeneration(model)
+        XCTAssertEqual(model.chatMessages.last?.text, "保存待ちの回答")
+        try connection.execute("ROLLBACK")
+        let archive = fixture.historyStore
+        let fresh = try archive.delete(old, selecting: nil, for: article).selectedID
+        model.chatInput = "次の質問"
+        model.sendChat()
+        await waitForGeneration(model)
+        XCTAssertEqual(model.selectedChatSessionID, fresh)
+        XCTAssertEqual(model.chatMessages.map(\.text), ["次の質問", "新規回答"])
+        let requests = await state.recordedRequests()
+        XCTAssertEqual(requests.last?.history, [])
+        XCTAssertEqual(try archive.load(for: article).sessions.first?.messages, model.chatMessages)
+    }
+
+    func testFailedInitialLoadRecoversRealSessionBeforeSending() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let first = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        first.load()
+        let original = try XCTUnwrap(first.selectedChatSessionID)
+        let earlier = ChatMessage(role: .user, text: "履歴")
+        try fixture.historyStore.save(earlier, in: original)
+        let connection = try ChatHistoryTestConnection(directory: fixture.root.appending(path: "chat-history"))
+        try connection.execute("BEGIN EXCLUSIVE")
+        let state = MockChatState(responses: ["回答"])
+        let model = fixture.makeModel(chatService: MockChatService(state: state), apiKeyStore: fixture.apiKeyStore,
+                                      sourcePath: fixture.root.path)
+        model.load()
+        XCTAssertNil(model.selectedChatSessionID)
+        model.chatInput = "続き"
+        model.sendChat()
+        XCTAssertEqual(model.chatInput, "続き")
+        try connection.execute("ROLLBACK")
+        model.sendChat()
+        await waitForGeneration(model)
+        let requests = await state.recordedRequests()
+        XCTAssertEqual(requests.first?.history, [earlier])
+        XCTAssertEqual(model.selectedChatSessionID, original)
+        XCTAssertEqual(model.chatMessages.map(\.text), ["履歴", "続き", "回答"])
+    }
+
     func testEmptyPersonaDoesNotReadRepositoryFiles() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
