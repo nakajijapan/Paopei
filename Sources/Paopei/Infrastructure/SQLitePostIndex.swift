@@ -4,7 +4,7 @@ import SQLite3
 
 /// A disposable local cache of post metadata. Markdown files remain the source of truth.
 struct SQLitePostIndex: Sendable {
-    private static let schemaVersion = "1"
+    private static let schemaVersion = "2"
 
     let root: URL
     let cacheURL: URL
@@ -48,7 +48,7 @@ struct SQLitePostIndex: Sendable {
                         relativePath: snapshot.relativePath,
                         modificationMilliseconds: snapshot.modificationMilliseconds,
                         fileSize: snapshot.fileSize,
-                        title: frontMatter.title,
+                        title: frontMatter.scalar("title") ?? "",
                         date: frontMatter.date ?? snapshot.modificationDate,
                         isDraft: frontMatter.isDraft,
                         category: frontMatter.category,
@@ -80,7 +80,7 @@ struct SQLitePostIndex: Sendable {
             relativePath: snapshot.relativePath,
             modificationMilliseconds: snapshot.modificationMilliseconds,
             fileSize: snapshot.fileSize,
-            title: frontMatter.title,
+            title: frontMatter.scalar("title") ?? "",
             date: frontMatter.date ?? snapshot.modificationDate,
             isDraft: frontMatter.isDraft,
             category: frontMatter.category,
@@ -118,14 +118,14 @@ struct SQLitePostIndex: Sendable {
         let standardizedURL = url.standardizedFileURL
         let basePath = postsDirectory.path + "/"
         guard standardizedURL.path.hasPrefix(basePath) else {
-            throw AppError.invalidRepository("content/posts の外にある記事はインデックス化できません。")
+            throw AppError.invalidRepository(L10n.text("Cannot index a post outside content/posts."))
         }
 
         let values = try standardizedURL.resourceValues(forKeys: [
             .contentModificationDateKey, .fileSizeKey, .isRegularFileKey
         ])
         guard values.isRegularFile == true else {
-            throw AppError.invalidRepository("記事ファイルを読み込めません: \(standardizedURL.lastPathComponent)")
+            throw AppError.invalidRepository(L10n.text("Could not read the post file: \(standardizedURL.lastPathComponent)"))
         }
         let modificationDate = values.contentModificationDate ?? .distantPast
         return SQLitePostFileSnapshot(
@@ -198,7 +198,7 @@ private struct SQLitePostIndexRecord {
             url: root.appendingPathComponent("content/posts", isDirectory: true)
                 .appendingPathComponent(relativePath)
                 .standardizedFileURL,
-            title: title,
+            title: FrontMatter.displayTitle(title),
             date: date,
             isDraft: isDraft,
             category: category,
@@ -425,7 +425,7 @@ private final class SQLitePostIndexDatabase {
     }
 
     private static func errorMessage(_ handle: OpaquePointer?) -> String {
-        guard let handle, let message = sqlite3_errmsg(handle) else { return "SQLiteデータベースを開けませんでした。" }
+        guard let handle, let message = sqlite3_errmsg(handle) else { return L10n.text("Could not open the SQLite database.") }
         return String(cString: message)
     }
 }
@@ -439,7 +439,7 @@ private enum SQLitePostIndexError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .open(let message), .operation(let message):
-            return "記事インデックスを更新できませんでした: \(message)"
+            return L10n.text("Could not update the post index: \(message)")
         }
     }
 }

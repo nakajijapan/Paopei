@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 Paopei is a macOS app for creating, editing, previewing, and publishing Hugo blog posts. Posts are stored as Markdown in your own blog. Hugo and a blog are not bundled with the app.
 
+Paopei uses your macOS language preference to display the interface in English or Japanese.
+
 ## Requirements
 
 - macOS 15 or later, Xcode 26 or later, and Swift 6.2 or later.
@@ -34,7 +36,7 @@ Before merging a release into `main`, run `make version VERSION=1.2.0` with the 
 
 After merging, run `./scripts/publish-release.sh 1.2.0` with the same version. The script checks the version before creating and pushing the tag. GitHub Actions runs tests, signs and notarizes the app, verifies the app and update feed versions, and publishes the release. Signing and notarization secrets must be configured in advance.
 
-Paopei checks GitHub Releases at launch and every six hours while it runs. An update card appears below the article list. Choose **再起動して更新** to save your current article and apply the update, or **あとで** to hide that version until the next launch. You can also check from **Paopei → アップデートを確認…**. Users of a version released before this feature must install the first update-enabled DMG manually.
+Paopei checks GitHub Releases at launch and every six hours while it runs. An update card appears below the article list. Choose **Restart and Update** to save your current article and apply the update, or **Later** to hide that version until the next launch. You can also check from **Paopei → Check for Updates…**. Users of a version released before this feature must install the first update-enabled DMG manually.
 
 Before the first update-enabled release, run Sparkle’s `generate_keys --account paopei-release`. Export its base64 seed with `generate_keys --account paopei-release -x <private-key-file>` and set the GitHub Actions secret `SPARKLE_ED_PRIVATE_KEY` to the file’s contents. Keep the key in Keychain and retain a secure backup. Use the same key for subsequent releases because installed copies verify updates against its public key. The release workflow signs the notarized DMG and update feed with this key and publishes `appcast.xml` alongside the DMG.
 

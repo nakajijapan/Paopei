@@ -49,7 +49,7 @@ final class WorkspaceUseCasesTests: XCTestCase {
             selectedPost: fixture.post,
             currentMarkdown: original + "手編集"
         )) { error in
-            XCTAssertTrue(error.localizedDescription.contains("本文が編集された"))
+            XCTAssertEqual(error.localizedDescription, L10n.text("The post was edited after these changes were suggested. Discard the changes and request a new edit."))
         }
         XCTAssertEqual(try String(contentsOf: fixture.post.url, encoding: .utf8), original)
     }
@@ -78,7 +78,7 @@ final class WorkspaceUseCasesTests: XCTestCase {
             range: NSRange(location: 3, length: 0),
             replacement: "![](/images/posts/2026/01-001.jpg)"
         )) { error in
-            XCTAssertTrue(error.localizedDescription.contains("挿入位置"))
+            XCTAssertEqual(error.localizedDescription, L10n.text("Could not determine where to insert the image."))
         }
         XCTAssertEqual(markdown, "本文")
     }

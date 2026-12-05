@@ -64,10 +64,11 @@ final class FrontMatterTests: XCTestCase {
     }
 
     func testRejectsUnpaddedDateBeforeHugoRuns() {
+        let invalidDate = "2026-8-14T18:24:21+09:00"
         let markdown = """
         ---
         title: "テスト記事"
-        date: 2026-8-14T18:24:21+09:00
+        date: \(invalidDate)
         draft: true
         slug: test-post
         ---
@@ -76,7 +77,7 @@ final class FrontMatterTests: XCTestCase {
 
         XCTAssertEqual(
             FrontMatterParser.dateValidationError(in: markdown),
-            "date は Hugo が受け取れるISO 8601形式にしてください（例: 2026-08-14T18:24:21+09:00）。現在: 2026-8-14T18:24:21+09:00"
+            L10n.text("Enter a date in an ISO 8601 format that Hugo accepts, such as 2026-08-14T18:24:21+09:00. Current value: \(invalidDate)")
         )
     }
 

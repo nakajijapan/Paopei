@@ -39,13 +39,13 @@ struct PaopeiApp: App {
         .commands {
             #if !SWIFT_PACKAGE
             CommandGroup(after: .appInfo) {
-                Button("アップデートを確認…") { updateManager.checkForUpdates() }
+                Button(L10n.text("Check for Updates…")) { updateManager.checkForUpdates() }
                     .disabled(!updateManager.canCheckForUpdates)
             }
             #endif
 
             CommandGroup(replacing: .saveItem) {
-                Button("保存") {
+                Button(L10n.text("Save")) {
                     do { try model.save() } catch { model.present(error) }
                 }
                 .keyboardShortcut("s", modifiers: .command)
@@ -53,13 +53,13 @@ struct PaopeiApp: App {
             }
 
             CommandGroup(after: .newItem) {
-                Button("新規記事") { model.showingNewPost = true }
+                Button(L10n.text("New Post")) { model.showingNewPost = true }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(!model.canCreatePost)
             }
 
             CommandGroup(after: .pasteboard) {
-                Button("検索…") {
+                Button(L10n.text("Find…")) {
                     ArticleSearchCommand.focus()
                 }
                 .keyboardShortcut("f", modifiers: .command)
@@ -67,7 +67,7 @@ struct PaopeiApp: App {
 
             CommandGroup(after: .appSettings) {
                 SettingsLink {
-                    Text("設定を開く")
+                    Text(L10n.text("Open Settings"))
                 }
                 .keyboardShortcut(",", modifiers: .control)
             }

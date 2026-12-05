@@ -166,7 +166,7 @@ private final class NativeWorkspaceTabStrip: NSVisualEffectView {
         }
 
         let preview = NativeWorkspaceTabItemView(
-            title: "Preview",
+            title: L10n.text("Preview"),
             systemImage: "safari",
             isSelected: workspace.isPreviewSelected,
             close: nil,
@@ -187,15 +187,15 @@ private final class NativeWorkspaceTabStrip: NSVisualEffectView {
         }
 
         let add = NSButton(
-            image: NSImage(systemSymbolName: "plus", accessibilityDescription: "新規タブ") ?? NSImage(),
+            image: NSImage(systemSymbolName: "plus", accessibilityDescription: L10n.text("New Tab")) ?? NSImage(),
             target: self,
             action: #selector(addBrowserTab)
         )
         add.bezelStyle = .inline
         add.isBordered = false
         add.contentTintColor = .secondaryLabelColor
-        add.toolTip = "新規タブ（Command＋T）"
-        add.setAccessibilityLabel("新規タブ")
+        add.toolTip = L10n.text("New Tab (Command–T)")
+        add.setAccessibilityLabel(L10n.text("New Tab"))
         add.setFrameSize(NSSize(width: 32, height: 32))
         stack.addArrangedSubview(add)
     }
@@ -253,20 +253,20 @@ private final class NativeWorkspaceTabItemView: NSView {
         selectButton.contentTintColor = isSelected ? .white : .secondaryLabelColor
         selectButton.target = self
         selectButton.action = #selector(selectTab)
-        selectButton.setAccessibilityLabel("\(title)タブ")
-        selectButton.setAccessibilityHelp("このタブを表示します")
+        selectButton.setAccessibilityLabel(L10n.text("\(title) tab"))
+        selectButton.setAccessibilityHelp(L10n.text("Show this tab"))
         addSubview(selectButton)
 
         if close != nil {
-            closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "タブを閉じる")
+            closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: L10n.text("Close Tab"))
             closeButton.imageScaling = .scaleProportionallyDown
             closeButton.bezelStyle = .inline
             closeButton.isBordered = false
             closeButton.contentTintColor = isSelected ? .white : .secondaryLabelColor
             closeButton.target = self
             closeButton.action = #selector(closeTab)
-            closeButton.toolTip = "\(title)を閉じる（Command＋W）"
-            closeButton.setAccessibilityLabel("\(title)を閉じる")
+            closeButton.toolTip = L10n.text("Close \(title) (Command–W)")
+            closeButton.setAccessibilityLabel(L10n.text("Close \(title)"))
             addSubview(closeButton)
         }
 
@@ -296,7 +296,7 @@ private final class NativeWorkspaceTabItemView: NSView {
 }
 
 private final class NativeWorkspaceModeHeader: NSVisualEffectView {
-    private let titleLabel = NSTextField(labelWithString: "Preview")
+    private let titleLabel = NSTextField(labelWithString: L10n.text("Preview"))
     private let reloadButton = NSButton()
     private weak var workspace: PreviewWorkspaceStore?
     private weak var previewController: HugoPreviewController?
@@ -308,12 +308,12 @@ private final class NativeWorkspaceModeHeader: NSVisualEffectView {
         state = .active
         titleLabel.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         addSubview(titleLabel)
-        reloadButton.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "プレビューを再読み込み")
+        reloadButton.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: L10n.text("Reload preview"))
         reloadButton.bezelStyle = .texturedRounded
         reloadButton.target = self
         reloadButton.action = #selector(reloadPreview)
-        reloadButton.toolTip = "プレビューを再読み込み"
-        reloadButton.setAccessibilityLabel("プレビューを再読み込み")
+        reloadButton.toolTip = L10n.text("Reload preview")
+        reloadButton.setAccessibilityLabel(L10n.text("Reload preview"))
         addSubview(reloadButton)
     }
 
@@ -329,7 +329,7 @@ private final class NativeWorkspaceModeHeader: NSVisualEffectView {
         self.workspace = workspace
         self.previewController = previewController
         let isPreview = workspace.isPreviewSelected
-        titleLabel.stringValue = isPreview ? "Preview" : "Webブラウザ"
+        titleLabel.stringValue = isPreview ? L10n.text("Preview") : L10n.text("Web Browser")
         reloadButton.isHidden = !isPreview
     }
 
@@ -414,7 +414,7 @@ struct BrowserTab: Identifiable {
         let title = pageTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !title.isEmpty { return String(title.prefix(24)) }
         if let host = currentURL?.host, !host.isEmpty { return host }
-        return "新規タブ"
+        return L10n.text("New Tab")
     }
 }
 
@@ -479,7 +479,7 @@ final class BrowserTabStore: ObservableObject {
             return
         case .rejected:
             mutateSelected {
-                $0.errorMessage = "HTTPSの公開URLを入力してください。file:、data:、javascript:、ローカルネットワークは開けません。"
+                $0.errorMessage = L10n.text("Enter a public HTTPS URL. Local networks and file:, data:, and javascript: URLs cannot be opened.")
             }
         }
     }
@@ -583,32 +583,32 @@ struct BrowserPreviewPane: View {
     private var browserHeader: some View {
         HStack(spacing: 6) {
                 Button(action: tabs.goBack) {
-                    Label("戻る", systemImage: "chevron.backward")
+                    Label(L10n.text("Back"), systemImage: "chevron.backward")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
                 .disabled(tabs.selectedTab?.canGoBack != true)
-                .help("戻る")
+                .help(L10n.text("Back"))
 
                 Button(action: tabs.goForward) {
-                    Label("進む", systemImage: "chevron.forward")
+                    Label(L10n.text("Forward"), systemImage: "chevron.forward")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
                 .disabled(tabs.selectedTab?.canGoForward != true)
-                .help("進む")
+                .help(L10n.text("Forward"))
 
                 Button(action: tabs.reload) {
-                    Label("再読み込み", systemImage: "arrow.clockwise")
+                    Label(L10n.text("Reload"), systemImage: "arrow.clockwise")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
-                .help("再読み込み")
+                .help(L10n.text("Reload"))
 
-                TextField("URLまたは検索キーワード", text: Binding(
+                TextField(L10n.text("URL or search terms"), text: Binding(
                     get: { tabs.selectedAddress },
                     set: { tabs.setSelectedAddress($0) }
                 ))
@@ -617,15 +617,15 @@ struct BrowserPreviewPane: View {
                     .font(.callout)
                     .frame(height: 34)
                     .onSubmit { tabs.loadSelectedAddress() }
-                    .accessibilityLabel("URLまたは検索キーワード")
-                    .accessibilityHint("公開HTTPS URLを開くか、通常の語句をGoogleで検索します")
+                    .accessibilityLabel(L10n.text("URL or search terms"))
+                    .accessibilityHint(L10n.text("Open a public HTTPS URL or search Google for a phrase"))
 
-                Button("移動", action: tabs.loadSelectedAddress)
+                Button(L10n.text("Go"), action: tabs.loadSelectedAddress)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .frame(minWidth: 60, minHeight: 34)
                     .disabled(tabs.selectedAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .help("入力したURLを開く、またはキーワードを検索")
+                    .help(L10n.text("Open the URL or search for the terms you entered"))
             }
             .padding(.horizontal, 12)
             .overlay(alignment: .bottom) {
@@ -652,16 +652,16 @@ struct BrowserPreviewPane: View {
 
                 if !tabs.hasLoadedSelectedPage {
                     ContentUnavailableView(
-                        "Webブラウザ",
+                        L10n.text("Web Browser"),
                         systemImage: "globe",
-                        description: Text("URLを入力してページを開きます。画像を右クリック、または画像URL・画像ファイルをここへドロップすると、確認後に記事へ保存できます。")
+                        description: Text(L10n.text("Enter a URL to open a page. Right-click an image or drop an image URL or file here to review it before saving it to the post."))
                     )
                     .allowsHitTesting(false)
                     .padding(.top, 120)
                 }
 
                 if tabs.selectedIsLoading {
-                    ProgressView("読み込み中…")
+                    ProgressView(L10n.text("Loading…"))
                         .controlSize(.small)
                         .padding(8)
                         .background(.regularMaterial, in: Capsule())
@@ -671,7 +671,7 @@ struct BrowserPreviewPane: View {
     }
 
     private var browserFooter: some View {
-        Text("外部画像の利用条件・著作権を確認してください。確認後のみJPEG・PNG・GIF（10MB以下）を保存し、出典URLをMarkdownへ追加します。")
+        Text(L10n.text("Check the terms of use and copyright for external images. After confirmation, JPEG, PNG, and GIF images up to 10 MB can be saved with the source URL in the Markdown."))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -686,7 +686,7 @@ private struct WorkspacePreviewTabButton: View {
 
     var body: some View {
         Button(action: select) {
-            Label("Preview", systemImage: "safari")
+            Label(L10n.text("Preview"), systemImage: "safari")
                 .lineLimit(1)
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .frame(minWidth: 70, alignment: .leading)
@@ -695,9 +695,9 @@ private struct WorkspacePreviewTabButton: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(isSelected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 6))
-        .help("記事のPreviewを表示")
-        .accessibilityLabel("Previewタブ")
-        .accessibilityHint("記事のPreviewを表示します")
+        .help(L10n.text("Show the post preview"))
+        .accessibilityLabel(L10n.text("Preview tab"))
+        .accessibilityHint(L10n.text("Display the post preview"))
     }
 }
 
@@ -717,9 +717,9 @@ private struct BrowserTabButton: View {
                     .frame(minWidth: 70, maxWidth: 150, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .help("\(tab.displayTitle)を表示")
-            .accessibilityLabel("ブラウザタブ: \(tab.displayTitle)")
-            .accessibilityHint("このタブを表示します")
+            .help(L10n.text("Show \(tab.displayTitle)"))
+            .accessibilityLabel(L10n.text("Browser tab: \(tab.displayTitle)"))
+            .accessibilityHint(L10n.text("Show this tab"))
 
             if showsCloseShortcut {
                 closeButton
@@ -736,13 +736,13 @@ private struct BrowserTabButton: View {
 
     private var closeButton: some View {
         Button(action: close) {
-            Label("タブを閉じる", systemImage: "xmark")
+            Label(L10n.text("Close Tab"), systemImage: "xmark")
                 .labelStyle(.iconOnly)
                 .font(.caption)
         }
         .buttonStyle(.borderless)
-        .help("タブを閉じる（Command＋W）")
-        .accessibilityLabel("\(tab.displayTitle)を閉じる")
+        .help(L10n.text("Close Tab (Command–W)"))
+        .accessibilityLabel(L10n.text("Close \(tab.displayTitle)"))
     }
 }
 
@@ -857,7 +857,7 @@ private struct BrowserWebView: NSViewRepresentable {
             contextImage = (imageURL, pageURL)
             let menu = NSMenu()
             let item = NSMenuItem(
-                title: "記事に画像を保存して挿入…",
+                title: L10n.text("Save and Insert Image into Post…"),
                 action: #selector(requestContextImageImport(_:)),
                 keyEquivalent: ""
             )
@@ -1039,6 +1039,6 @@ private enum BrowserNavigationError: LocalizedError {
     }
 
     var errorDescription: String? {
-        "このURLは開けません。HTTPSの公開URLだけを利用できます。"
+        L10n.text("This URL cannot be opened. Only public HTTPS URLs are supported.")
     }
 }

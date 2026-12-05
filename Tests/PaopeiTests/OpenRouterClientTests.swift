@@ -110,9 +110,7 @@ final class OpenRouterClientTests: XCTestCase {
                 XCTAssertEqual(system.contains(custom), mode == .edit)
                 XCTAssertTrue(system.contains("推測で作ってはいけません"))
                 if mode == .edit {
-                    XCTAssertTrue(system.contains("draftの値を変更してはいけません"))
-                    XCTAssertTrue(system.contains("表記を含めて変更してはいけません"))
-                    XCTAssertTrue(system.contains("Markdown全文だけ"))
+                    XCTAssertTrue(system.contains(ArticlePromptSettings.defaults.editingInstructions))
                 }
                 return Self.response(request: request, json: """
                 {"choices":[{"message":{"content":"応答"},"finish_reason":"stop"}]}
@@ -280,7 +278,7 @@ final class OpenRouterClientTests: XCTestCase {
             XCTFail("Expected an HTTP error")
         } catch let OpenRouterError.httpStatus(status, message) {
             XCTAssertEqual(status, 401)
-            XCTAssertEqual(message, "invalid [APIキー]")
+            XCTAssertEqual(message, "invalid \(L10n.text("[API key]"))")
             XCTAssertFalse((message ?? "").contains(apiKey))
         } catch {
             XCTFail("Unexpected error: \(error)")

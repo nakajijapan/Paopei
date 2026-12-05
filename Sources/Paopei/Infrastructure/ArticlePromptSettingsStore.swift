@@ -5,28 +5,8 @@ struct ArticlePromptSettings: Equatable, Sendable {
     var editingInstructions: String
 
     static let defaults = ArticlePromptSettings(
-        newArticleTemplate: """
-        # きっかけ
-
-        <!-- 何が気になったのか、何に困ったのかを書く -->
-
-        # やったこと
-
-        <!-- 実際に試したこと、見たもの、使ったものを書く -->
-
-        # 使ってみて
-
-        <!-- 良かった点と、まだ残る不便を書く -->
-
-        # 次
-
-        <!-- 次に試したいことを書く -->
-        """,
-        editingInstructions: """
-        編集指示を反映したMarkdown全文だけを返してください。コードフェンスや説明文は付けません。
-        YAML Front Matterのtitle、slug、draftを必ず残し、draftの値を変更してはいけません。
-        dateは現在の記事の値をそのまま残し、表記を含めて変更してはいけません。
-        """
+        newArticleTemplate: L10n.text("post.defaultTemplate"),
+        editingInstructions: L10n.text("post.defaultEditingInstructions")
     )
 }
 
@@ -52,15 +32,17 @@ struct ArticlePromptSettingsStore {
     func save(_ settings: ArticlePromptSettings) throws {
         guard settings.newArticleTemplate.count <= Self.maximumLength,
               settings.editingInstructions.count <= Self.maximumLength else {
-            throw AppError.invalidChatProposal("本文テンプレートとAIの記事編集指示は、それぞれ\(Self.maximumLength)文字以内で入力してください。")
+            throw AppError.invalidChatProposal(L10n.text("The post template and AI editing instructions must each be within \(Self.maximumLength) characters."))
         }
         // Validate both fields before persisting either one. Preserve entered Markdown verbatim.
-        defaults.set([
-            "newArticleTemplate": Self.usable(settings.newArticleTemplate)
-                ?? ArticlePromptSettings.defaults.newArticleTemplate,
-            "editingInstructions": Self.usable(settings.editingInstructions)
-                ?? ArticlePromptSettings.defaults.editingInstructions
-        ], forKey: key)
+        var overrides: [String: String] = [:]
+        if settings.newArticleTemplate != ArticlePromptSettings.defaults.newArticleTemplate {
+            overrides["newArticleTemplate"] = Self.usable(settings.newArticleTemplate)
+        }
+        if settings.editingInstructions != ArticlePromptSettings.defaults.editingInstructions {
+            overrides["editingInstructions"] = Self.usable(settings.editingInstructions)
+        }
+        defaults.set(overrides, forKey: key)
     }
 
     private static func usable(_ text: String?) -> String? {
