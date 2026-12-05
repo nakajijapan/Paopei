@@ -239,6 +239,7 @@ final class AppModel: ObservableObject {
 
     func createChatSession() {
         guard let selectedPost, !isGenerating else { return }
+        refreshVisibleHistoryIfNeeded()
         storeChatHistoryForSelectedPost()
         let session = ChatSession()
         do { try chatHistoryStore.create(session.id, for: selectedPost.url) }

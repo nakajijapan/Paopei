@@ -439,6 +439,29 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(stored.sessions.first?.messages, model.chatMessages)
     }
 
+    func testCreatingAChatAfterExpiryRemovesTheOldConversationFromThePicker() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        var clock = Date(timeIntervalSince1970: 1_700_000_000)
+        let archive = ChatHistoryStore(directory: fixture.root.appending(path: "chat-history"), now: { clock })
+        let model = AppModel(defaults: fixture.defaults, chatHistoryStore: archive,
+                             apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        let post = try XCTUnwrap(model.selectedPost)
+        let oldID = try XCTUnwrap(model.selectedChatSessionID)
+        try archive.save(ChatMessage(role: .user, text: "去年の質問"), in: oldID)
+        try model.select(post)
+        XCTAssertEqual(model.chatMessages.first?.text, "去年の質問")
+
+        clock = clock.addingTimeInterval(366 * 86_400)
+        model.createChatSession()
+        let newID = try XCTUnwrap(model.selectedChatSessionID)
+        model.selectChatSession(oldID)
+        XCTAssertFalse(model.chatSessions.contains { $0.id == oldID })
+        XCTAssertEqual(model.selectedChatSessionID, newID)
+        XCTAssertTrue(model.chatMessages.isEmpty)
+    }
+
     func testEmptyPersonaDoesNotReadRepositoryFiles() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
