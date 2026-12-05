@@ -195,7 +195,7 @@ struct MarkdownEditor: NSViewRepresentable {
             }
 
             let overflow = NSButton(
-                image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: "その他の装飾") ?? NSImage(),
+                image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: L10n.text("More formatting options")) ?? NSImage(),
                 target: self,
                 action: #selector(showToolbarOverflow(_:))
             )
@@ -203,8 +203,8 @@ struct MarkdownEditor: NSViewRepresentable {
             overflow.isBordered = false
             overflow.contentTintColor = .labelColor
             overflow.imageScaling = .scaleProportionallyDown
-            overflow.toolTip = "その他の装飾"
-            overflow.setAccessibilityLabel("その他の装飾")
+            overflow.toolTip = L10n.text("More formatting options")
+            overflow.setAccessibilityLabel(L10n.text("More formatting options"))
             overflow.setFrameSize(NSSize(width: 36, height: 36))
             overflow.widthAnchor.constraint(equalToConstant: 36).isActive = true
             overflow.heightAnchor.constraint(equalToConstant: 36).isActive = true
@@ -241,7 +241,7 @@ struct MarkdownEditor: NSViewRepresentable {
             } else {
                 column = prefix.count + 1
             }
-            statusLabel.stringValue = "行 \(line)、列 \(column)     Markdown     UTF-8     \(text.count) 文字"
+            statusLabel.stringValue = L10n.text("Line \(line), column \(column)     Markdown     UTF-8     Characters: \(text.count)")
             textView?.needsDisplay = true
         }
 
@@ -341,17 +341,17 @@ struct MarkdownEditor: NSViewRepresentable {
 
         var label: String {
             switch self {
-            case .heading: "見出し"
-            case .bold: "太字"
-            case .italic: "斜体"
-            case .strikethrough: "取り消し線"
-            case .code: "インラインコード"
-            case .link: "リンクを挿入"
-            case .image: "画像を挿入"
-            case .bulletList: "箇条書き"
-            case .numberedList: "番号付きリスト"
-            case .quote: "引用"
-            case .horizontalRule: "区切り線"
+            case .heading: L10n.text("Heading")
+            case .bold: L10n.text("Bold")
+            case .italic: L10n.text("Italic")
+            case .strikethrough: L10n.text("Strikethrough")
+            case .code: L10n.text("Inline Code")
+            case .link: L10n.text("Insert Link")
+            case .image: L10n.text("Insert Image")
+            case .bulletList: L10n.text("Bulleted List")
+            case .numberedList: L10n.text("Numbered List")
+            case .quote: L10n.text("Quote")
+            case .horizontalRule: L10n.text("Horizontal Rule")
             }
         }
 
@@ -367,25 +367,25 @@ struct MarkdownEditor: NSViewRepresentable {
         func edit(for selectedText: String) -> Edit {
             switch self {
             case .heading:
-                return prefix("# ", selectedText, placeholder: "見出し")
+                return prefix("# ", selectedText, placeholder: L10n.text("Heading"))
             case .bold:
-                return wrap("**", selectedText, suffix: "**", placeholder: "太字")
+                return wrap("**", selectedText, suffix: "**", placeholder: L10n.text("Bold"))
             case .italic:
-                return wrap("*", selectedText, suffix: "*", placeholder: "斜体")
+                return wrap("*", selectedText, suffix: "*", placeholder: L10n.text("Italic"))
             case .strikethrough:
-                return wrap("~~", selectedText, suffix: "~~", placeholder: "取り消し")
+                return wrap("~~", selectedText, suffix: "~~", placeholder: L10n.text("Struck text"))
             case .code:
-                return wrap("`", selectedText, suffix: "`", placeholder: "コード")
+                return wrap("`", selectedText, suffix: "`", placeholder: L10n.text("Code"))
             case .link:
-                return wrap("[", selectedText, suffix: "](https://)", placeholder: "リンクテキスト")
+                return wrap("[", selectedText, suffix: "](https://)", placeholder: L10n.text("Link text"))
             case .image:
-                return wrap("![", selectedText, suffix: "](画像URL)", placeholder: "代替テキスト")
+                return wrap("![", selectedText, suffix: L10n.text("](image-URL)"), placeholder: L10n.text("Alt text"))
             case .bulletList:
-                return prefixLines("- ", selectedText, placeholder: "項目")
+                return prefixLines("- ", selectedText, placeholder: L10n.text("Item"))
             case .numberedList:
-                return prefixLines("1. ", selectedText, placeholder: "項目")
+                return prefixLines("1. ", selectedText, placeholder: L10n.text("Item"))
             case .quote:
-                return prefixLines("> ", selectedText, placeholder: "引用")
+                return prefixLines("> ", selectedText, placeholder: L10n.text("Quote"))
             case .horizontalRule:
                 return Edit(replacement: "\n---\n", selectionOffset: 5, selectionLength: 0)
             }

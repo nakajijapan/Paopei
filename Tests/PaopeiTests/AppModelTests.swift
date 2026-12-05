@@ -96,9 +96,9 @@ final class AppModelTests: XCTestCase {
         model.loadInBackground()
         XCTAssertFalse(model.isLoadingPosts)
         XCTAssertTrue(model.posts.isEmpty)
-        XCTAssertTrue(model.statusMessage.contains("Hugoソース"))
+        XCTAssertEqual(model.statusMessage, L10n.text("Choose a Hugo source folder in Settings"))
         model.createPost(title: "新規記事", category: "")
-        XCTAssertTrue((model.errorMessage ?? "").contains("Hugoソース"))
+        XCTAssertEqual((model.errorMessage ?? ""), L10n.text("Choose a Hugo source folder in Settings."))
     }
 
     func testFeatureStateChangesPropagateToWorkspaceObjectWillChange() async throws {
@@ -162,7 +162,7 @@ final class AppModelTests: XCTestCase {
         let sections = model.postYearSections
 
         XCTAssertEqual(sections.map(\.year), [2026, 2025, nil])
-        XCTAssertEqual(sections.map(\.title), ["2026年", "2025年", "日付未設定"])
+        XCTAssertEqual(sections.map(\.title), [L10n.text("Year \(String(2026))"), L10n.text("Year \(String(2025))"), L10n.text("No Date")])
         XCTAssertEqual(sections[0].posts.map(\.title), ["2026年の先頭", "2026年の次"])
         XCTAssertEqual(sections[1].posts.map(\.title), ["2025年の記事"])
         XCTAssertEqual(sections[2].posts.map(\.title), ["日付なしの記事"])
@@ -218,7 +218,7 @@ final class AppModelTests: XCTestCase {
 
         XCTAssertEqual(sections.map(\.year), [2026, nil])
         XCTAssertEqual(sections[0].posts.map(\.title), ["日付ありの下書き"])
-        XCTAssertEqual(sections[1].title, "日付未設定")
+        XCTAssertEqual(sections[1].title, L10n.text("No Date"))
         XCTAssertEqual(sections[1].posts.map(\.title), ["日付なしの下書き"])
     }
 
@@ -300,7 +300,7 @@ final class AppModelTests: XCTestCase {
         let markdown = try BlogRepository(root: fixture.root).read(created)
         XCTAssertTrue(markdown.hasSuffix("# 独自の見出し\n\n本文のひな形\n"))
         XCTAssertTrue(markdown.contains("draft: true"))
-        XCTAssertFalse(markdown.contains("# きっかけ"))
+        XCTAssertFalse(markdown.contains(ArticlePromptSettings.defaults.newArticleTemplate))
         XCTAssertEqual(try String(contentsOf: fixture.root.appendingPathComponent("content/posts/2026/a.md"), encoding: .utf8), fixture.markdown)
     }
 
@@ -448,12 +448,12 @@ final class AppModelTests: XCTestCase {
         model.chatInput = "別の編集"
         model.sendChat()
         XCTAssertEqual(model.chatProposal, proposal)
-        XCTAssertTrue(model.chatMessages.contains(where: { $0.text.contains("未反映の更新案") }))
+        XCTAssertTrue(model.chatMessages.contains(where: { $0.text == L10n.text("Apply or discard the pending changes before sending another edit request.") }))
 
         model.editorText += "手編集"
         model.applyProposal()
         XCTAssertNotNil(model.chatProposal)
-        XCTAssertTrue(model.errorMessage?.contains("本文が編集された") == true)
+        XCTAssertEqual(model.errorMessage, L10n.text("The post was edited after these changes were suggested. Discard the changes and request a new edit."))
     }
 
     func testApplyingEditProposalSavesMarkdownAndRefreshesPostMetadata() async throws {
@@ -575,7 +575,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.canSendChat)
         model.sendChat()
         XCTAssertEqual(model.openRouterAPIKeyStatus, .missing)
-        XCTAssertEqual(model.chatMessages.last?.text, "OpenRouter APIキーをAI設定で保存してください")
+        XCTAssertEqual(model.chatMessages.last?.text, L10n.text("Save your OpenRouter API key in AI Assistant settings"))
     }
 
     func testKeychainFailureStatusDisablesChatWithoutExposingSecret() throws {
@@ -593,7 +593,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.openRouterAPIKeyStatus, .keychainError)
         XCTAssertFalse(model.canSendChat)
         model.sendChat()
-        XCTAssertEqual(model.chatMessages.last?.text, "KeychainからOpenRouter APIキーを読み取れませんでした。")
+        XCTAssertEqual(model.chatMessages.last?.text, L10n.text("Could not read the OpenRouter API key from Keychain."))
     }
 
     func testAvailabilityReadsKeyStoreOnlyDuringExplicitRefresh() throws {
@@ -743,7 +743,7 @@ final class AppModelTests: XCTestCase {
 
         XCTAssertFalse(model.isGenerating)
         XCTAssertEqual(model.chatMessages.last?.role, .system)
-        XCTAssertTrue(model.chatMessages.last?.text.contains("回答が空") == true)
+        XCTAssertEqual(model.chatMessages.last?.text, L10n.text("The response was empty. Please try again."))
     }
 
     func testInvalidEditResponseEndsWithSystemError() async throws {
@@ -765,7 +765,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.isGenerating)
         XCTAssertNil(model.chatProposal)
         XCTAssertEqual(model.chatMessages.last?.role, .system)
-        XCTAssertTrue(model.chatMessages.last?.text.contains("Front Matter") == true)
+        XCTAssertEqual(model.chatMessages.last?.text, L10n.text("The suggested changes have no front matter."))
     }
 
     func testCancelledUserMessageIsNotIncludedInNextRequestHistory() async throws {
@@ -814,7 +814,7 @@ final class AppModelTests: XCTestCase {
         await waitForGeneration(model)
 
         XCTAssertFalse(model.chatMessages.contains(where: { $0.text == "回答" }))
-        XCTAssertTrue(model.chatMessages.contains(where: { $0.text.contains("本文が変更された") }))
+        XCTAssertTrue(model.chatMessages.contains(where: { $0.text == L10n.text("The post or its content changed during generation. The response was discarded.") }))
     }
 
     func testSaveRefreshesSelectedPostPreviewImages() throws {
@@ -868,7 +868,7 @@ final class AppModelTests: XCTestCase {
         try model.save()
 
         try FileManager.default.removeItem(at: imageURL)
-        for _ in 0..<100 where model.statusMessage != "Finderでの画像変更を反映しました" {
+        for _ in 0..<100 where model.statusMessage != L10n.text("Loaded image changes from Finder") {
             try await Task.sleep(for: .milliseconds(10))
         }
 
@@ -878,7 +878,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.posts.first(where: { $0.url == model.selectedPost?.url })?.previewImages.isEmpty == true)
         XCTAssertFalse(model.isDirty)
         XCTAssertTrue(model.editorText.contains("![](/images/posts/2026/10-001.png)"))
-        XCTAssertEqual(model.statusMessage, "Finderでの画像変更を反映しました")
+        XCTAssertEqual(model.statusMessage, L10n.text("Loaded image changes from Finder"))
     }
 
     func testImportImagesRefreshesSelectedPostPreviewImages() async throws {
@@ -1041,7 +1041,7 @@ final class AppModelTests: XCTestCase {
         model.fetchOpenRouterModels()
         for _ in 0..<100 where model.isFetchingOpenRouterModels { await Task.yield() }
         XCTAssertEqual(model.openRouterModelID, "provider/custom")
-        XCTAssertTrue(model.aiSettingsMessage?.contains("接続") == true)
+        XCTAssertEqual(model.aiSettingsMessage, OpenRouterError.network.localizedDescription)
 
         let restored = AppModel(
             defaults: fixture.defaults,

@@ -11,7 +11,7 @@ struct PublishingProfile: Decodable, Equatable {
         let legacy = root.appendingPathComponent(".nkjblogposter.json")
         let file = FileManager.default.fileExists(atPath: current.path) ? current : legacy
         guard FileManager.default.fileExists(atPath: file.path) else {
-            throw AppError.invalidRepository("投稿するには、Hugoソースに .paopei.json を作成して投稿先を設定してください。")
+            throw AppError.invalidRepository(L10n.text("To publish, create a .paopei.json file in the Hugo source repository and configure the destination."))
         }
         do {
             let profile = try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
@@ -20,12 +20,12 @@ struct PublishingProfile: Decodable, Equatable {
                   profile.outputRepository.range(of: repositoryPattern, options: .regularExpression) != nil,
                   profile.sourceRepository != profile.outputRepository,
                   ["main", "master"].contains(profile.outputBranch) else {
-                throw AppError.invalidRepository("投稿設定は異なる2つの owner/repository と、公開ブランチ main または master を指定してください。")
+                throw AppError.invalidRepository(L10n.text("Specify two different owner/repository names and a publishing branch of main or master."))
             }
             return profile
         } catch {
             // A malformed file must never fall back to somebody else's publishing target.
-            throw AppError.invalidRepository("\(file.lastPathComponent) を読み込めません。\n\(error.localizedDescription)")
+            throw AppError.invalidRepository(L10n.text("Could not read \(file.lastPathComponent).\n\(error.localizedDescription)"))
         }
     }
 

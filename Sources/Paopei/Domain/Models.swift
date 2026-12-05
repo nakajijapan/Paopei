@@ -20,10 +20,18 @@ struct BlogPost: Identifiable, Hashable, Sendable {
     }
 }
 
-enum PostFilter: String, CaseIterable, Identifiable {
+enum PostFilter: String, CaseIterable, LocalizedOption {
     case all = "すべて"
     case drafts = "下書き"
     case published = "公開済み"
+
+    var title: String {
+        switch self {
+        case .all: L10n.text("All")
+        case .drafts: L10n.text("Draft")
+        case .published: L10n.text("Published")
+        }
+    }
 
     var id: Self { self }
 }
@@ -36,15 +44,22 @@ struct PostYearSection: Identifiable {
 
     var title: String {
         if let year {
-            return "\(year)年"
+            return L10n.text("Year \(String(year))")
         }
-        return "日付未設定"
+        return L10n.text("No Date")
     }
 }
 
-enum ChatMode: String, CaseIterable, Identifiable, Sendable {
+enum ChatMode: String, CaseIterable, LocalizedOption, Sendable {
     case consultation = "相談"
     case edit = "記事を編集"
+
+    var title: String {
+        switch self {
+        case .consultation: L10n.text("Ask")
+        case .edit: L10n.text("Edit Post")
+        }
+    }
 
     var id: Self { self }
 }
@@ -147,13 +162,14 @@ struct ChatProposal: Sendable, Equatable {
 /// A conversation scoped to one article. It stays in memory until the app exits to protect draft content.
 struct ChatSession: Identifiable, Sendable, Equatable {
     let id: UUID
-    var title: String
+    var title: String?
+    var displayTitle: String { title ?? L10n.text("New Chat") }
     var messages: [ChatMessage]
     var proposal: ChatProposal?
 
     init(
         id: UUID = UUID(),
-        title: String = "新しいチャット",
+        title: String? = nil,
         messages: [ChatMessage] = [],
         proposal: ChatProposal? = nil
     ) {
@@ -260,9 +276,9 @@ enum AppError: LocalizedError {
         case .invalidPost(let messages):
             return messages.joined(separator: "\n")
         case .commandFailed(let command, let output):
-            return "\(command) に失敗しました。\n\(output)"
+            return L10n.text("\(command) failed.\n\(output)")
         case .noSelection:
-            return "記事が選択されていません。"
+            return L10n.text("No post is selected.")
         }
     }
 }

@@ -84,36 +84,36 @@ struct HugoPreviewPane: View {
         case .idle, .preparing:
             VStack(spacing: 12) {
                 ProgressView()
-                Text("Hugo Previewを準備しています…")
+                Text(L10n.text("Preparing Hugo preview…"))
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Hugo Previewを準備しています")
+            .accessibilityLabel(L10n.text("Preparing Hugo preview"))
         case .ready(let url):
             RestrictedPreviewWebView(
                 url: url,
                 revision: controller.revision,
                 controller: controller
             )
-                .accessibilityLabel("記事プレビュー")
+                .accessibilityLabel(L10n.text("Post preview"))
         case .failed(let failure):
             ContentUnavailableView {
-                Label("Previewを表示できません", systemImage: "exclamationmark.triangle")
+                Label(L10n.text("Preview Unavailable"), systemImage: "exclamationmark.triangle")
             } description: {
                 Text(failure.message)
                     .textSelection(.enabled)
             } actions: {
                 if failure.canRepairDate {
-                    Button("日付を修正して保存") {
+                    Button(L10n.text("Fix Date and Save")) {
                         controller.repairDateAndRetry()
                     }
-                    .help("月または日だけがゼロ埋めされていない date を、安全なISO 8601形式へ修正して元の記事へ保存します")
-                    .accessibilityLabel("日付を修正して保存")
+                    .help(L10n.text("Add missing leading zeros to the month or day and save the ISO 8601 date in the original post"))
+                    .accessibilityLabel(L10n.text("Fix Date and Save"))
                 }
-                Button("再試行") { controller.retry() }
+                Button(L10n.text("Retry")) { controller.retry() }
                     .buttonStyle(.borderedProminent)
-                    .help("Hugo Previewの生成をもう一度試す")
+                    .help(L10n.text("Try generating the Hugo preview again"))
             }
         }
     }

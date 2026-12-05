@@ -96,7 +96,7 @@ enum PublishingService {
         let output = configuration.outputRepository.standardizedFileURL
         let profile = try PublishingProfile.load(from: source)
         let reviewChanged = AppError.invalidRepository(
-            "確認画面を開いた後に記事またはリポジトリが変更されました。もう一度投稿内容を確認してください。"
+            L10n.text("The post or repository changed after you opened the review. Review the changes again before publishing.")
         )
         guard profile == review.profile else { throw reviewChanged }
         let sourceRef = "refs/heads/\(review.sourceBranch)"
@@ -138,7 +138,7 @@ enum PublishingService {
         try installGeneratedFiles(review.filesToInstall, from: generated, into: output)
         _ = try run("/usr/bin/git", ["add", "-A"], at: output)
         guard try gitLine(["write-tree"], at: output) == review.generatedTree else {
-            throw AppError.invalidRepository("公開ファイルが確認時の内容と一致しません。もう一度投稿内容を確認してください。")
+            throw AppError.invalidRepository(L10n.text("The output files no longer match the reviewed changes. Review them again before publishing."))
         }
 
         var log = [review.buildLog]
@@ -177,7 +177,7 @@ enum PublishingService {
         if pushesSource {
             log.append(try run("/usr/bin/git", ["push", "origin", "\(sourceRevision):\(sourceRef)"], at: source).output)
         }
-        let summary = pushesOutput || pushesSource ? "投稿が完了しました。" : "Hugoビルドは成功しました。公開差分はありません。"
+        let summary = pushesOutput || pushesSource ? L10n.text("Publishing complete.") : L10n.text("Hugo built successfully. There are no changes to publish.")
         return PublishReport(summary: summary, log: log.filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
@@ -361,7 +361,7 @@ enum PublishingService {
         let source = configuration.sourceRepository.standardizedFileURL
         let output = configuration.outputRepository.standardizedFileURL
         guard source != output else {
-            throw AppError.invalidRepository("Hugoソースと公開生成物に同じフォルダは指定できません。")
+            throw AppError.invalidRepository(L10n.text("The Hugo source folder and published output must be in different folders."))
         }
 
         try BlogRepository(root: source).validate()
@@ -377,30 +377,30 @@ enum PublishingService {
 
         let sourceStaged = try run("/usr/bin/git", ["diff", "--cached", "--name-only"], at: source)
         guard sourceStaged.output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw AppError.invalidRepository("Hugoソースに既にステージ済みの変更があります。意図しないcommitを避けるため投稿を中止しました。")
+            throw AppError.invalidRepository(L10n.text("The Hugo source repository already has staged changes. Publishing was stopped to avoid committing them."))
         }
 
         let validationErrors = FrontMatterParser.validationErrors(markdown: markdown, repository: source)
         guard validationErrors.isEmpty else { throw AppError.invalidPost(validationErrors) }
         if FrontMatterParser.parse(markdown).isDraft {
-            throw AppError.invalidPost(["draft: true の記事は投稿できません。公開確認後に draft: false にしてください。"])
+            throw AppError.invalidPost([L10n.text("Posts with draft: true cannot be published. Review the post, then set draft: false.")])
         }
         return profile
     }
 
     static func prepareOutputRepository(_ output: URL, from source: URL, branch expectedBranch: String = "master") throws {
         guard ["main", "master"].contains(expectedBranch) else {
-            throw AppError.invalidRepository("公開ブランチは main または master を指定してください。")
+            throw AppError.invalidRepository(L10n.text("The publishing branch must be main or master."))
         }
         let expectedOutput = source.appendingPathComponent("public", isDirectory: true).standardizedFileURL
         guard output.standardizedFileURL == expectedOutput else {
-            throw AppError.invalidRepository("公開先はHugoソース内のpublicサブモジュールである必要があります。")
+            throw AppError.invalidRepository(L10n.text("The publish destination must be the public submodule inside the Hugo source repository."))
         }
         if !FileManager.default.fileExists(atPath: output.appendingPathComponent(".git").path) {
             if try !repairOutputGitLinkIfPossible(output, from: source) {
                 _ = try run("/usr/bin/git", ["submodule", "update", "--init", "--", "public"], at: source)
                 guard try repairOutputGitLinkIfPossible(output, from: source) else {
-                    throw AppError.invalidRepository("publicサブモジュールのGit管理情報が見つかりません。")
+                    throw AppError.invalidRepository(L10n.text("Git metadata for the public submodule could not be found."))
                 }
             }
         }
@@ -408,7 +408,7 @@ enum PublishingService {
         let topLevel = try run("/usr/bin/git", ["rev-parse", "--show-toplevel"], at: output)
             .output.trimmingCharacters(in: .whitespacesAndNewlines)
         guard URL(fileURLWithPath: topLevel).standardizedFileURL == output.standardizedFileURL else {
-            throw AppError.invalidRepository("publicサブモジュールのGit管理情報を確認できません。")
+            throw AppError.invalidRepository(L10n.text("Could not verify the Git metadata for the public submodule."))
         }
 
         let branchResult = try runAllowingFailure("/usr/bin/git", ["branch", "--show-current"], at: output)
@@ -437,7 +437,7 @@ enum PublishingService {
                 }
             }
         } else if branch != expectedBranch {
-            throw AppError.invalidRepository("公開生成物リポジトリは\(expectedBranch)ブランチである必要があります。現在: \(branch)")
+            throw AppError.invalidRepository(L10n.text("The output repository must be on branch \(expectedBranch). Current branch: \(branch)"))
         }
     }
 
@@ -463,7 +463,7 @@ enum PublishingService {
 
     private static func validateGitRepository(_ url: URL, expectedName: String) throws {
         guard FileManager.default.fileExists(atPath: url.appendingPathComponent(".git").path) else {
-            throw AppError.invalidRepository("Gitリポジトリではありません: \(url.path)")
+            throw AppError.invalidRepository(L10n.text("Not a Git repository: \(url.path)"))
         }
         let fetchURL = try gitLine(["remote", "get-url", "origin"], at: url)
         let pushURLs = try gitLine(["remote", "get-url", "--push", "--all", "origin"], at: url)
@@ -471,7 +471,7 @@ enum PublishingService {
         guard PublishingProfile.matches(remote: fetchURL, repository: expectedName),
               pushURLs.count == 1,
               PublishingProfile.matches(remote: String(pushURLs[0]), repository: expectedName) else {
-            throw AppError.invalidRepository("origin の取得先または投稿先が投稿設定の \(expectedName) と一致しません。")
+            throw AppError.invalidRepository(L10n.text("The fetch or push URL for origin does not match \(expectedName) in the publishing configuration."))
         }
     }
 
@@ -496,7 +496,7 @@ enum PublishingService {
         let result = try runAllowingFailure("/usr/bin/which", [name], at: nil)
         let path = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
         guard result.status == 0, !path.isEmpty else {
-            throw AppError.invalidRepository("\(name) が見つかりません。Homebrew等でインストールしてください。")
+            throw AppError.invalidRepository(L10n.text("\(name) was not found. Install it using Homebrew or another package manager."))
         }
         return path
     }

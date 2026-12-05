@@ -15,21 +15,21 @@ enum RemoteImageDownloadError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "画像のURLが不正です。HTTPSの公開URLだけを利用できます。"
+            return L10n.text("Invalid image URL. Only public HTTPS URLs are supported.")
         case .unsafeHost:
-            return "ローカルネットワーク・プライベートアドレスの画像は取得できません。"
+            return L10n.text("Images from local networks or private addresses cannot be downloaded.")
         case .invalidResponse:
-            return "画像サーバーから有効な応答を受け取れませんでした。"
+            return L10n.text("The image server returned an invalid response.")
         case .unsupportedContentType:
-            return "JPEG、PNG、GIF以外の画像は保存できません。"
+            return L10n.text("Only JPEG, PNG, and GIF images can be saved.")
         case .tooLarge:
-            return "画像サイズが上限10MBを超えています。"
+            return L10n.text("The image exceeds the 10 MB limit.")
         case .invalidImage:
-            return "取得した内容を画像として確認できませんでした。"
+            return L10n.text("The downloaded file could not be verified as an image.")
         case .timeout:
-            return "画像の取得がタイムアウトしました。"
+            return L10n.text("The image download timed out.")
         case .network:
-            return "画像を取得できませんでした。ネットワーク接続を確認してください。"
+            return L10n.text("Could not download the image. Check your network connection.")
         }
     }
 }

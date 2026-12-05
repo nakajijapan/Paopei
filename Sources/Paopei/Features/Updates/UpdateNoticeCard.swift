@@ -36,13 +36,13 @@ struct UpdateNoticeCard: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("新しいバージョンがあります")
+                        Text(L10n.text("A New Version Is Available"))
                             .font(.system(size: 12, weight: .semibold))
                             .accessibilityAddTraits(.isHeader)
 
                         Text(state == .failed(version)
-                             ? "更新できませんでした。少し待ってからもう一度お試しください。"
-                             : "v\(version.display)・再起動すると反映されます")
+                             ? L10n.text("The update failed. Wait a moment and try again.")
+                             : L10n.text("v\(version.display) · Restart to apply the update"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -54,13 +54,13 @@ struct UpdateNoticeCard: View {
                     ProgressView()
                         .controlSize(.small)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .accessibilityLabel("アップデートを準備中")
+                        .accessibilityLabel(L10n.text("Preparing update"))
                 } else {
                     HStack(spacing: 8) {
-                        Button(state == .failed(version) ? "もう一度試す" : "再起動して更新", action: update)
+                        Button(state == .failed(version) ? L10n.text("Try Again") : L10n.text("Restart and Update"), action: update)
                             .buttonStyle(UpdateNoticeButtonStyle(prominent: true))
                         if state == .available(version) {
-                            Button("あとで", action: postpone)
+                            Button(L10n.text("Later"), action: postpone)
                                 .buttonStyle(UpdateNoticeButtonStyle(prominent: false))
                         }
                     }
