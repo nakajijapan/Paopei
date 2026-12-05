@@ -9,7 +9,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let imageService = MockImageService()
-        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+        let model = fixture.makeModel(chatService: imageService,
                              apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         model.load()
         model.chatMessages = [ChatMessage(role: .user, text: "猫の記事です"),
@@ -24,13 +24,16 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(prompt.contains("青い背景で描いて"))
         XCTAssertEqual(model.chatMessages.last?.imageData, Data([1, 2, 3]))
         XCTAssertEqual(model.editorText, original)
+        let restored = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        restored.load()
+        XCTAssertEqual(restored.chatMessages.last, model.chatMessages.last)
     }
 
     func testImageGenerationSendsBoundedArticleContextForNewConversation() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let imageService = MockImageService()
-        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+        let model = fixture.makeModel(chatService: imageService,
                              apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         model.load()
         model.editorText = "本文の先頭" + String(repeating: "あ", count: 12_000) + "送信されない末尾"
@@ -49,7 +52,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let imageService = MockImageService()
-        let model = AppModel(defaults: fixture.defaults, chatService: imageService,
+        let model = fixture.makeModel(chatService: imageService,
                              apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         model.load()
         let request = ChatMessage(role: .user, text: "猫の絵を作って")
@@ -69,7 +72,7 @@ final class AppModelTests: XCTestCase {
     func testImageImportRestoresEditorAndRemovesImageWhenSaveFails() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(defaults: fixture.defaults, apiKeyStore: fixture.apiKeyStore,
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore,
                              sourcePath: fixture.root.path)
         model.load()
         model.selectedPost = post(title: "保存できない記事", date: nil, isDraft: true)
@@ -90,7 +93,7 @@ final class AppModelTests: XCTestCase {
     func testUnconfiguredSourceDoesNotLoadOrCreatePosts() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(defaults: fixture.defaults, apiKeyStore: fixture.apiKeyStore)
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore)
 
         XCTAssertEqual(model.sourcePath, "")
         model.loadInBackground()
@@ -104,8 +107,7 @@ final class AppModelTests: XCTestCase {
     func testFeatureStateChangesPropagateToWorkspaceObjectWillChange() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -143,8 +145,7 @@ final class AppModelTests: XCTestCase {
     func testPostYearSectionsSortYearsPreservePostOrderAndPlaceUndatedPostsLast() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -171,8 +172,7 @@ final class AppModelTests: XCTestCase {
     func testPostYearSectionsApplyFilterAndSearchBeforeGrouping() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -197,8 +197,7 @@ final class AppModelTests: XCTestCase {
     func testPostYearSectionsApplyDraftFilterToDatedAndUndatedPosts() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -225,8 +224,7 @@ final class AppModelTests: XCTestCase {
     func testBackgroundLoadSelectsFirstPostAndReturnsToIdle() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -245,8 +243,7 @@ final class AppModelTests: XCTestCase {
     func testRepeatedBackgroundLoadsLeaveTheNewestLoadApplied() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -264,8 +261,7 @@ final class AppModelTests: XCTestCase {
     func testCreatePostLoadsAndSelectsNewDraftInBackground() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -283,7 +279,7 @@ final class AppModelTests: XCTestCase {
     func testSavedTemplateSurvivesRelaunchAndOnlyChangesNewArticles() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(defaults: fixture.defaults, apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         model.articlePromptDraft.newArticleTemplate = "# 独自の見出し\n\n本文のひな形"
         XCTAssertEqual(model.articlePromptSettings, .defaults)
         model.beginEditingArticlePrompts()
@@ -291,7 +287,7 @@ final class AppModelTests: XCTestCase {
 
         model.articlePromptDraft.newArticleTemplate = "# 独自の見出し\n\n本文のひな形"
         try model.saveArticlePrompts()
-        let restored = AppModel(defaults: fixture.defaults, apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        let restored = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         restored.createPost(title: "テンプレートの確認", category: "tech")
         await waitForPostsLoading(restored)
 
@@ -308,8 +304,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let state = MockChatState(responses: [fixture.markdown])
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: state),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -335,8 +330,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let state = MockChatState(responses: ["最初の回答", "次の回答"])
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: state),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -359,8 +353,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(requests[1].history.contains(where: { $0.text == "最初の回答" }))
         XCTAssertEqual(model.chatMessages.last?.text, "次の回答")
 
-        let restored = AppModel(
-            defaults: fixture.defaults,
+        let restored = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -372,8 +365,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let state = MockChatState(responses: ["最初の回答", "次の回答"])
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: state),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -405,17 +397,52 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(requests.count, 2)
         XCTAssertFalse(requests[1].history.contains(where: { $0.text == "最初の回答" }))
 
+        let restored = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        restored.load()
+        XCTAssertEqual(restored.selectedChatSessionID, firstSessionID)
+        XCTAssertEqual(restored.chatMessages, model.chatMessages)
+        XCTAssertEqual(restored.chatSessions.map(\.title), ["最初の相談", "別テーマの相談"])
+
         model.deleteSelectedChatSession()
         XCTAssertEqual(model.chatSessions.count, 1)
         XCTAssertEqual(model.selectedChatSessionID, secondSessionID)
         XCTAssertEqual(model.chatMessages.last?.text, "次の回答")
+        let afterDeletion = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        afterDeletion.load()
+        XCTAssertEqual(afterDeletion.chatSessions.map(\.id), [secondSessionID])
+        XCTAssertEqual(afterDeletion.chatMessages, model.chatMessages)
+    }
+
+    func testSendingAfterAYearRefreshesOpenConversationBeforeBuildingRequest() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        var clock = Date(timeIntervalSince1970: 1_700_000_000)
+        let archive = ChatHistoryStore(directory: fixture.root.appending(path: "chat-history"), now: { clock })
+        let state = MockChatState(responses: ["古い回答", "新しい回答"])
+        let model = AppModel(defaults: fixture.defaults, chatHistoryStore: archive, chatService: MockChatService(state: state),
+                             apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        model.chatInput = "去年の質問"
+        model.sendChat()
+        await waitForGeneration(model)
+        let oldID = model.selectedChatSessionID
+        clock = clock.addingTimeInterval(366 * 86_400)
+        model.chatInput = "新しい質問"
+        model.sendChat()
+        await waitForGeneration(model)
+        let requests = await state.recordedRequests()
+        XCTAssertEqual(requests.last?.history, [])
+        XCTAssertNotEqual(model.selectedChatSessionID, oldID)
+        XCTAssertEqual(model.chatMessages.map(\.text), ["新しい質問", "新しい回答"])
+        XCTAssertNil(model.errorMessage)
+        let stored = try archive.load(for: XCTUnwrap(model.selectedPost?.url))
+        XCTAssertEqual(stored.sessions.first?.messages, model.chatMessages)
     }
 
     func testEmptyPersonaDoesNotReadRepositoryFiles() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -432,8 +459,7 @@ final class AppModelTests: XCTestCase {
         defer { fixture.cleanup() }
         let candidate = fixture.markdown.replacingOccurrences(of: "本文A", with: "更新本文")
         let state = MockChatState(responses: [candidate])
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: state),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -462,8 +488,7 @@ final class AppModelTests: XCTestCase {
         let candidate = fixture.markdown
             .replacingOccurrences(of: "記事A", with: "保存済みの記事A")
             .replacingOccurrences(of: "本文A", with: "保存済みの本文")
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [candidate])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -493,8 +518,7 @@ final class AppModelTests: XCTestCase {
     func testReloadRefreshesCleanEditorAndSidebarAfterExternalMarkdownWrite() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -523,8 +547,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let candidate = fixture.markdown.replacingOccurrences(of: "本文A", with: "更新本文")
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [candidate])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -556,6 +579,14 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.chatMessages, initialHistory)
         XCTAssertNil(model.chatProposal)
 
+        let restored = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        restored.load()
+        try restored.select(initial)
+        XCTAssertEqual(restored.chatMessages, initialHistory)
+        XCTAssertNil(restored.chatProposal)
+        try restored.select(other)
+        XCTAssertEqual(restored.chatMessages, otherHistory)
+
         try model.select(other)
         XCTAssertEqual(model.chatMessages, otherHistory)
     }
@@ -563,8 +594,7 @@ final class AppModelTests: XCTestCase {
     func testUnavailableServiceCannotSend() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: UnavailableChatService(),
             apiKeyStore: InMemoryAPIKeyStore(),
             sourcePath: fixture.root.path
@@ -581,8 +611,7 @@ final class AppModelTests: XCTestCase {
     func testKeychainFailureStatusDisablesChatWithoutExposingSecret() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: FailingAPIKeyStore(),
             sourcePath: fixture.root.path
@@ -600,8 +629,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let keyStore = CountingAPIKeyStore(value: "fake-key")
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: keyStore,
             sourcePath: fixture.root.path
@@ -622,8 +650,7 @@ final class AppModelTests: XCTestCase {
     func testGenerationCanBeCancelled() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: DelayedChatService(response: "遅い回答", delay: .seconds(1)),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -644,8 +671,7 @@ final class AppModelTests: XCTestCase {
     func testCancellingConsultationKeepsGeneratedStreamText() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: PartialThenWaitChatService(),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -662,13 +688,15 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.isGenerating)
         XCTAssertTrue(model.chatMessages.contains(where: { $0.role == .user && $0.text == "途中で止める相談" }))
         XCTAssertTrue(model.chatMessages.contains(where: { $0.role == .assistant && $0.text == "途中までの回答" }))
+        let restored = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        restored.load()
+        XCTAssertEqual(restored.chatMessages, model.chatMessages)
     }
 
     func testConsultationStreamErrorKeepsGeneratedTextAndShowsError() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: PartialThenThrowChatService(),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -687,8 +715,7 @@ final class AppModelTests: XCTestCase {
     func testGenerationStateChangesFromTrueToFalseAfterSuccess() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: ["成功した回答"])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -708,8 +735,7 @@ final class AppModelTests: XCTestCase {
     func testThrownGenerationEndsWithSystemError() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: ThrowingChatService(),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -729,8 +755,7 @@ final class AppModelTests: XCTestCase {
     func testEmptyConsultationEndsWithSystemError() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: EmptyChatService(),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -749,8 +774,7 @@ final class AppModelTests: XCTestCase {
     func testInvalidEditResponseEndsWithSystemError() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: ["Front Matterのない本文"])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -772,8 +796,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let state = CancelThenRecordState()
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: CancelThenRecordService(state: state),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -800,8 +823,7 @@ final class AppModelTests: XCTestCase {
     func testGenerationResultIsDiscardedWhenBodyChanges() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: DelayedChatService(response: "回答", delay: .milliseconds(20)),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -826,8 +848,7 @@ final class AppModelTests: XCTestCase {
             withIntermediateDirectories: true
         )
         try Data([1]).write(to: imageURL)
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -857,8 +878,7 @@ final class AppModelTests: XCTestCase {
             withIntermediateDirectories: true
         )
         try Data([1]).write(to: imageURL)
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -886,8 +906,7 @@ final class AppModelTests: XCTestCase {
         defer { fixture.cleanup() }
         let sourceImage = fixture.root.appendingPathComponent("incoming.png")
         try Data([1, 2, 3]).write(to: sourceImage)
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -912,8 +931,7 @@ final class AppModelTests: XCTestCase {
     func testImportDroppedImageDataAppendsMarkdownAndRefreshesImageList() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -941,8 +959,7 @@ final class AppModelTests: XCTestCase {
     func testReferencedImageListPublishesNewImageAfterDroppedDataImport() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -980,8 +997,7 @@ final class AppModelTests: XCTestCase {
     func testPastedImageIsSavedAndMarkdownReplacesEditorSelection() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -1020,8 +1036,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let keyStore = InMemoryAPIKeyStore()
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: SettingsChatService(models: nil),
             apiKeyStore: keyStore,
             sourcePath: fixture.root.path
@@ -1043,8 +1058,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.openRouterModelID, "provider/custom")
         XCTAssertTrue(model.aiSettingsMessage?.contains("接続") == true)
 
-        let restored = AppModel(
-            defaults: fixture.defaults,
+        let restored = fixture.makeModel(
             chatService: SettingsChatService(models: []),
             apiKeyStore: keyStore,
             sourcePath: fixture.root.path
@@ -1062,8 +1076,7 @@ final class AppModelTests: XCTestCase {
     func testMarkdownEditorFontSizeUpdatesAndRestoresFromSettings() throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -1072,8 +1085,7 @@ final class AppModelTests: XCTestCase {
         model.setMarkdownEditorFontSize(19)
 
         XCTAssertEqual(model.markdownEditorFontSize, 19)
-        let restored = AppModel(
-            defaults: fixture.defaults,
+        let restored = fixture.makeModel(
             chatService: MockChatService(state: MockChatState(responses: [])),
             apiKeyStore: fixture.apiKeyStore,
             sourcePath: fixture.root.path
@@ -1085,8 +1097,7 @@ final class AppModelTests: XCTestCase {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
         let keyStore = InMemoryAPIKeyStore(value: "existing-fake-key")
-        let model = AppModel(
-            defaults: fixture.defaults,
+        let model = fixture.makeModel(
             chatService: DelayedChatService(response: "遅い回答", delay: .seconds(1)),
             apiKeyStore: keyStore,
             sourcePath: fixture.root.path
@@ -1302,6 +1313,18 @@ private struct Fixture {
     let root: URL
     let suiteName: String
     let defaults: UserDefaults
+    var historyStore: ChatHistoryStore { ChatHistoryStore(directory: root.appending(path: "chat-history")) }
+
+    @MainActor
+    func makeModel(
+        chatService: (any ChatDraftServing)? = nil,
+        apiKeyStore: any APIKeyStoring,
+        sourcePath: String? = nil,
+        deferAPIKeyStatusRefresh: Bool = false
+    ) -> AppModel {
+        AppModel(defaults: defaults, chatHistoryStore: historyStore, chatService: chatService,
+                 apiKeyStore: apiKeyStore, sourcePath: sourcePath, deferAPIKeyStatusRefresh: deferAPIKeyStatusRefresh)
+    }
     let apiKeyStore = InMemoryAPIKeyStore(value: "fake-test-key")
     let markdown = """
     ---
