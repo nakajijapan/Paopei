@@ -122,7 +122,7 @@
 "Create another chat for this post" = "Create another chat for this post";
 "Created a new chat" = "Created a new chat";
 "Creates a draft .md file. You can publish it separately." = "Creates a draft .md file. You can publish it separately.";
-"Current size: %lld pt. This setting is saved on this Mac and applies the next time you open the app." = "Current size: %lld pt. This setting is saved on this Mac and applies the next time you open the app.";
+"Current size: %lld pt. Changes take effect immediately and are saved on this Mac." = "Current size: %lld pt. Changes take effect immediately and are saved on this Mac.";
 "Data Sharing and Charges" = "Data Sharing and Charges";
 "Delete API Key" = "Delete API Key";
 "Delete Chat" = "Delete Chat";

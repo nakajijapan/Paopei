@@ -122,7 +122,7 @@
 "Create another chat for this post" = "この記事に新しいチャットを作成";
 "Created a new chat" = "新しいチャットを作成しました";
 "Creates a draft .md file. You can publish it separately." = "下書きとして .md ファイルを作成します。公開操作は別です。";
-"Current size: %lld pt. This setting is saved on this Mac and applies the next time you open the app." = "現在の文字サイズ: %lld pt。変更はこのMacに保存され、次回起動後も適用されます。";
+"Current size: %lld pt. Changes take effect immediately and are saved on this Mac." = "現在の文字サイズ: %lld pt。変更はこのMacに保存され、次回起動後も適用されます。";
 "Data Sharing and Charges" = "外部送信と料金";
 "Delete API Key" = "APIキーを削除";
 "Delete Chat" = "チャットを削除";

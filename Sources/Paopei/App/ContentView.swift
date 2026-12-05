@@ -1555,7 +1555,7 @@ struct MarkdownEditorSettingsView: View {
                 .accessibilityLabel(L10n.text("Markdown editor font size"))
                 .accessibilityHint(L10n.text("Select a size to update the Markdown editor immediately"))
 
-                Text(L10n.text("Current size: \(Int(model.markdownEditorFontSize)) pt. This setting is saved on this Mac and applies the next time you open the app."))
+                Text(L10n.text("Current size: \(Int(model.markdownEditorFontSize)) pt. Changes take effect immediately and are saved on this Mac."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
