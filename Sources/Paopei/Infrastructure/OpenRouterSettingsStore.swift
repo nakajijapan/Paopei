@@ -1,6 +1,8 @@
 import Foundation
 
 struct OpenRouterSettingsStore: @unchecked Sendable {
+    static let defaultImageModelID = "google/gemini-2.5-flash-image"
+    private static let imageModelKey = "openRouterImageModelID"
     static let defaultModelID = "z-ai/glm-5.3-flash"
     static let defaultModelName = "GLM 5.3 Flash"
     static let legacyDefaultModelID = "moonshotai/kimi-k3"
@@ -35,6 +37,14 @@ struct OpenRouterSettingsStore: @unchecked Sendable {
         migrateLegacyDefaultIfNeeded()
         let trimmed = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(trimmed.isEmpty ? Self.defaultModelID : trimmed, forKey: modelKey)
+    }
+
+    func imageModelID() -> String {
+        defaults.string(forKey: Self.imageModelKey) ?? Self.defaultImageModelID
+    }
+
+    func saveImageModelID(_ id: String) {
+        defaults.set(id, forKey: Self.imageModelKey)
     }
 
     private func migrateLegacyDefaultIfNeeded() {

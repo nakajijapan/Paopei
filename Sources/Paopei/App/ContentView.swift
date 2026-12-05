@@ -1572,6 +1572,10 @@ struct OpenRouterSettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var apiKey = ""
     @State private var modelID = OpenRouterSettingsStore.defaultModelID
+    @State private var imageModelID = OpenRouterSettingsStore.defaultImageModelID
+    @State private var imageModels: [OpenRouterModel] = []
+    @State private var isLoadingImageModels = false
+    @State private var imageModelsMessage: String?
     @State private var showingDeleteConfirmation = false
     @State private var localErrorMessage: String?
 
@@ -1647,6 +1651,42 @@ struct OpenRouterSettingsView: View {
                 }
                 }
 
+                SettingsCard(title: "画像生成", systemImage: "photo") {
+                    Picker("画像生成モデル", selection: $imageModelID) {
+                        if !imageModels.contains(where: { $0.id == imageModelID }) {
+                            Text(imageModelID).tag(imageModelID)
+                        }
+                        ForEach(imageModels) { availableModel in
+                            Text(availableModel.name).tag(availableModel.id)
+                        }
+                    }
+                    Button("ZDR対応モデルを取得") {
+                        isLoadingImageModels = true
+                        imageModelsMessage = nil
+                        Task {
+                            defer { isLoadingImageModels = false }
+                            do {
+                                imageModels = try await model.fetchZDRImageModels()
+                                if imageModels.isEmpty {
+                                    imageModelsMessage = "ZDR対応の画像生成モデルが見つかりませんでした。"
+                                }
+                            } catch {
+                                imageModelsMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .disabled(!model.hasSavedOpenRouterAPIKey || isLoadingImageModels)
+                    if isLoadingImageModels {
+                        ProgressView().controlSize(.small)
+                    }
+                    if let imageModelsMessage {
+                        Text(imageModelsMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("画像生成はデータ保持ゼロ（ZDR）の接続先だけを使います。選択後に「保存」を押してください。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 SettingsCard(title: "検索", systemImage: "globe") {
                 Toggle("相談でネット検索を使う", isOn: Binding(
                     get: { model.webSearchEnabled },
@@ -1688,7 +1728,7 @@ struct OpenRouterSettingsView: View {
                     Spacer()
                     Button("保存") {
                         do {
-                            try model.saveAISettings(apiKey: apiKey, modelID: modelID)
+                            try model.saveAISettings(apiKey: apiKey, modelID: modelID, imageModelID: imageModelID)
                             apiKey = ""
                             modelID = model.openRouterModelID
                             localErrorMessage = nil
@@ -1706,8 +1746,9 @@ struct OpenRouterSettingsView: View {
         }
         .onAppear {
             apiKey = ""
-            modelID = model.openRouterModelID
             model.prepareAISettings()
+            modelID = model.openRouterModelID
+            imageModelID = model.openRouterImageModelID
         }
         .onDisappear { apiKey = "" }
         .confirmationDialog(

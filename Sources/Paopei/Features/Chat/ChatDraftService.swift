@@ -9,9 +9,14 @@ protocol ChatDraftServing: Sendable {
     ) async throws -> ChatDraftResponse
     func fetchModels() async throws -> [OpenRouterModel]
     func generateImage(prompt: String) async throws -> Data
+    func fetchZDRImageModels() async throws -> [OpenRouterModel]
 }
 
 extension ChatDraftServing {
+    func fetchZDRImageModels() async throws -> [OpenRouterModel] {
+        throw OpenRouterError.network
+    }
+
     func generateImage(prompt: String) async throws -> Data {
         throw OpenRouterError.network
     }
@@ -277,7 +282,7 @@ struct ChatDraftService: ChatDraftServing {
     /// The image API returns inline bytes; validate and normalize them to PNG for the blog image repository.
     func generateImage(prompt: String) async throws -> Data {
         let apiKey = try loadAPIKey()
-        let payload = ImageGenerationRequest(model: "bytedance-seed/seedream-4.5", prompt: prompt)
+        let payload = ImageGenerationRequest(model: settingsStore.imageModelID(), prompt: prompt)
         var request = URLRequest(url: baseURL.appendingPathComponent("images"))
         request.httpMethod = "POST"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -299,6 +304,31 @@ struct ChatDraftService: ChatDraftServing {
             throw OpenRouterError.decode
         }
         return png
+    }
+
+    func fetchZDRImageModels() async throws -> [OpenRouterModel] {
+        let apiKey = try loadAPIKey()
+        var catalogRequest = URLRequest(url: baseURL.appendingPathComponent("images/models"))
+        catalogRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        var zdrRequest = URLRequest(url: baseURL.appendingPathComponent("endpoints/zdr"))
+        zdrRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+
+        async let catalogData = perform(catalogRequest, apiKeyToRemove: apiKey)
+        async let zdrData = perform(zdrRequest, apiKeyToRemove: apiKey)
+        let (catalog, endpoints) = try await (catalogData, zdrData)
+        do {
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            let models = try decoder.decode(ImageModelsResponse.self, from: catalog).data
+            let eligible = try JSONDecoder().decode(ZDREndpointsResponse.self, from: endpoints).data
+            let eligibleIDs = Set(eligible.map(\.modelID))
+            return models
+                .filter { eligibleIDs.contains($0.id) && $0.supportsTextOnlyGeneration }
+                .map { OpenRouterModel(id: $0.id, name: $0.name) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        } catch {
+            throw OpenRouterError.decode
+        }
     }
 
     func fetchModels() async throws -> [OpenRouterModel] {
@@ -655,12 +685,57 @@ private struct ModelsResponse: Decodable {
     let data: [OpenRouterModel]
 }
 
+private struct ImageModelsResponse: Decodable {
+    struct Model: Decodable {
+        struct Architecture: Decodable {
+            let inputModalities: [String]
+        }
+
+        let id: String
+        let name: String
+        let architecture: Architecture
+        let supportedParameters: SupportedParameters?
+
+        struct SupportedParameters: Decodable {
+            struct ReferenceRange: Decodable {
+                let min: Int?
+            }
+
+            let inputReferences: ReferenceRange?
+        }
+
+        var supportsTextOnlyGeneration: Bool {
+            architecture.inputModalities.contains("text")
+                && (supportedParameters?.inputReferences?.min ?? 0) == 0
+        }
+    }
+
+    let data: [Model]
+}
+
+private struct ZDREndpointsResponse: Decodable {
+    struct Endpoint: Decodable {
+        let modelID: String
+
+        enum CodingKeys: String, CodingKey {
+            case modelID = "model_id"
+        }
+    }
+
+    let data: [Endpoint]
+}
+
 private struct ImageGenerationRequest: Encodable {
+    struct Provider: Encodable {
+        let zdr = true
+    }
+
+    let provider = Provider()
     let model: String
     let prompt: String
     let responseFormat = "b64_json"
     enum CodingKeys: String, CodingKey {
-        case model, prompt
+        case model, prompt, provider
         case responseFormat = "response_format"
     }
 }
