@@ -49,8 +49,8 @@ enum ChatMode: String, CaseIterable, Identifiable, Sendable {
     var id: Self { self }
 }
 
-struct ChatMessage: Identifiable, Sendable, Equatable {
-    enum Role: Sendable, Equatable {
+struct ChatMessage: Identifiable, Sendable, Equatable, Codable {
+    enum Role: String, Sendable, Equatable, Codable {
         case user
         case assistant
         case system
@@ -120,7 +120,7 @@ struct ChatDraftStreamDelta: Sendable, Equatable {
     }
 }
 
-struct WebCitation: Identifiable, Sendable, Equatable, Hashable {
+struct WebCitation: Identifiable, Sendable, Equatable, Hashable, Codable {
     let url: URL
     let title: String
 
@@ -144,8 +144,10 @@ struct ChatProposal: Sendable, Equatable {
     let markdown: String
 }
 
-/// A conversation scoped to one article. It stays in memory until the app exits to protect draft content.
+/// A conversation scoped to one article. Unapplied editing proposals are kept in memory.
 struct ChatSession: Identifiable, Sendable, Equatable {
+    static let defaultTitle = "新しいチャット"
+
     let id: UUID
     var title: String
     var messages: [ChatMessage]
@@ -153,7 +155,7 @@ struct ChatSession: Identifiable, Sendable, Equatable {
 
     init(
         id: UUID = UUID(),
-        title: String = "新しいチャット",
+        title: String = Self.defaultTitle,
         messages: [ChatMessage] = [],
         proposal: ChatProposal? = nil
     ) {
@@ -161,6 +163,11 @@ struct ChatSession: Identifiable, Sendable, Equatable {
         self.title = title
         self.messages = messages
         self.proposal = proposal
+    }
+
+    static func title(from message: String) -> String {
+        let prefix = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return prefix.isEmpty ? Self.defaultTitle : prefix
     }
 }
 

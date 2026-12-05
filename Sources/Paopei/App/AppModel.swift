@@ -74,23 +74,39 @@ final class AppModel: ObservableObject {
     private let postLoader = PostLoader()
     private var generationTask: Task<Void, Never>?
     private var generationID: UUID?
+    private var generationSessionID: UUID?
     private var pendingUserMessageID: UUID?
     private var pendingAssistantMessageID: UUID?
     private var postsLoadingTask: Task<Void, Never>?
     private var postsLoadingID: UUID?
-    private var chatSessionsByPostURL: [URL: [ChatSession]] = [:]
-    private var selectedChatSessionIDByPostURL: [URL: UUID] = [:]
+    private let chatHistoryStore: ChatHistoryStore
+    private var proposalsBySessionID: [UUID: ChatProposal] = [:]
+    private struct HistoryWrite {
+        let session: UUID
+        let id: UUID
+        let created: Date
+        let message: ChatMessage? // A nil message removes a canceled request.
+
+        func apply(to store: ChatHistoryStore) throws {
+            if let message { try store.save(message, in: session, created: created) }
+            else { try store.removeMessage(id) }
+        }
+    }
+    private var pendingHistoryWrites: [HistoryWrite] = []
+    private var historyRetryTask: Task<Void, Never>?
     private var featureCancellables = Set<AnyCancellable>()
     private let imageDirectoryObserver = ImageDirectoryObserver()
 
     init(
         defaults: UserDefaults = .standard,
+        chatHistoryStore: ChatHistoryStore = ChatHistoryStore(),
         chatService: (any ChatDraftServing)? = nil,
         apiKeyStore: any APIKeyStoring = KeychainAPIKeyStore(),
         sourcePath: String? = nil,
         deferAPIKeyStatusRefresh: Bool = false
     ) {
         self.defaults = defaults
+        self.chatHistoryStore = chatHistoryStore
         self.apiKeyStore = apiKeyStore
         let openRouterSettingsStore = OpenRouterSettingsStore(defaults: defaults)
         self.openRouterSettingsStore = openRouterSettingsStore
@@ -113,6 +129,17 @@ final class AppModel: ObservableObject {
         personaText = personaStore.load() ?? ""
         personaDraft = personaText
         observeFeatureState()
+        do { try chatHistoryStore.cleanUpIfPresent() } catch { presentHistoryError(error) }
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in self?.refreshVisibleHistoryIfNeeded() }
+            .store(in: &featureCancellables)
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.savePartialResponse()
+                do { try self.flushHistoryWrites() } catch { self.presentHistoryError(error) }
+            }
+            .store(in: &featureCancellables)
         imageDirectoryObserver.onChange = { [weak self] in
             self?.refreshImagesAfterExternalFileChange()
         }
@@ -207,7 +234,8 @@ final class AppModel: ObservableObject {
         if selectedPost?.url != post.url {
             chatProposal = nil
         }
-        storeChatHistoryForSelectedPost()
+        syncVisibleChatToSelectedSession()
+        clearDisplayedHistory()
         selectedPost = post
         restoreChatSessions(for: post.url)
         chatInput = ""
@@ -228,46 +256,48 @@ final class AppModel: ObservableObject {
     }
 
     func createChatSession() {
-        guard selectedPost != nil, !isGenerating else { return }
-        storeChatHistoryForSelectedPost()
+        guard let selectedPost, !isGenerating else { return }
+        guard refreshVisibleHistoryIfNeeded() else { return }
+        syncVisibleChatToSelectedSession()
         let session = ChatSession()
+        do { try chatHistoryStore.create(session.id, for: selectedPost.url) }
+        catch { presentHistoryError(error); return }
+        if let index = chatSessions.firstIndex(where: { $0.id == selectedChatSessionID }) {
+            chatSessions[index].messages = []
+        }
         chatSessions.append(session)
         selectedChatSessionID = session.id
         chatMessages = []
         chatProposal = nil
         chatInput = ""
-        storeChatHistoryForSelectedPost()
+        syncVisibleChatToSelectedSession()
         statusMessage = "新しいチャットを作成しました"
     }
 
     func selectChatSession(_ id: UUID) {
-        guard !isGenerating, let session = chatSessions.first(where: { $0.id == id }) else { return }
-        selectedChatSessionID = session.id
-        chatMessages = session.messages
-        chatProposal = session.proposal
-        chatInput = ""
-        storeChatHistoryForSelectedPost()
+        guard !isGenerating, let selectedPost, chatSessions.contains(where: { $0.id == id }) else { return }
+        do {
+            try flushHistoryWrites()
+            showChatHistory(try chatHistoryStore.select(id, for: selectedPost.url))
+            chatInput = ""
+        } catch { presentHistoryError(error) }
     }
 
     func deleteSelectedChatSession() {
-        guard !isGenerating, let selectedChatSessionID,
+        guard !isGenerating, let selectedPost, let selectedChatSessionID,
               let index = chatSessions.firstIndex(where: { $0.id == selectedChatSessionID }) else { return }
-
-        chatSessions.remove(at: index)
-        if chatSessions.isEmpty {
-            let replacement = ChatSession()
-            chatSessions = [replacement]
-            self.selectedChatSessionID = replacement.id
-            chatMessages = []
-            chatProposal = nil
-        } else {
-            let replacement = chatSessions[min(index, chatSessions.count - 1)]
-            self.selectedChatSessionID = replacement.id
-            chatMessages = replacement.messages
-            chatProposal = replacement.proposal
+        let remaining = chatSessions.filter { $0.id != selectedChatSessionID }
+        let replacement = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
+        do {
+            let history = try chatHistoryStore.delete(selectedChatSessionID, selecting: replacement, for: selectedPost.url)
+            proposalsBySessionID.removeValue(forKey: selectedChatSessionID)
+            pendingHistoryWrites.removeAll { $0.session == selectedChatSessionID }
+            showChatHistory(history)
+        } catch {
+            presentHistoryError(error)
+            return
         }
         chatInput = ""
-        storeChatHistoryForSelectedPost()
         statusMessage = "チャットを削除しました"
     }
 
@@ -308,8 +338,8 @@ final class AppModel: ObservableObject {
             try repository().moveToTrash(post)
             let wasSelected = selectedPost?.url == post.url
             posts.removeAll { $0.url == post.url }
-            chatSessionsByPostURL.removeValue(forKey: post.url)
-            selectedChatSessionIDByPostURL.removeValue(forKey: post.url)
+            do { try chatHistoryStore.deleteHistory(for: post.url) } catch { presentHistoryError(error) }
+            proposalsBySessionID = proposalsBySessionID.filter { $0.value.postURL != post.url }
 
             if wasSelected {
                 selectedPost = nil
@@ -337,8 +367,7 @@ final class AppModel: ObservableObject {
         sourcePath = path
         defaults.set(path, forKey: "sourceRepositoryPath")
         cancelChatGeneration()
-        chatSessionsByPostURL.removeAll()
-        selectedChatSessionIDByPostURL.removeAll()
+        proposalsBySessionID.removeAll()
         resetChat()
         selectedPost = nil
         editorText = ""
@@ -347,6 +376,7 @@ final class AppModel: ObservableObject {
     }
 
     func sendChat() {
+        guard refreshVisibleHistoryIfNeeded(), let sessionID = selectedChatSessionID else { return }
         let message = chatInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty, let selectedPost, !isGenerating else { return }
         guard isChatAvailable else {
@@ -365,9 +395,9 @@ final class AppModel: ObservableObject {
         let mode = chatMode
         let targetPostURL = selectedPost.url
         let baseMarkdown = editorText
-        chatInput = ""
         let userMessage = ChatMessage(role: .user, text: message)
-        appendChatMessage(userMessage)
+        guard appendChatMessage(userMessage, in: sessionID, canDefer: false) else { return }
+        chatInput = ""
         updateSelectedChatSessionTitle(with: message)
         pendingUserMessageID = userMessage.id
         let streamingAssistantMessage: ChatMessage?
@@ -392,16 +422,13 @@ final class AppModel: ObservableObject {
         )
         let id = UUID()
         generationID = id
+        generationSessionID = sessionID
 
         generationTask = Task { [weak self] in
             guard let self else { return }
             defer {
                 if self.generationID == id {
-                    self.isGenerating = false
-                    self.generationID = nil
-                    self.pendingUserMessageID = nil
-                    self.pendingAssistantMessageID = nil
-                    self.generationTask = nil
+                    self.finishGeneration()
                 }
             }
             do {
@@ -410,14 +437,14 @@ final class AppModel: ObservableObject {
                 case .consultation:
                     guard let streamingAssistantMessage else { return }
                     response = try await self.chatService.stream(request) { [weak self] delta in
-                        guard let self, self.generationID == id else { return }
+                        guard let self, self.generationID == id, self.acceptsStreamingResponse(in: sessionID) else { return }
                         self.appendStreamingDelta(delta, to: streamingAssistantMessage.id)
                     }
                 case .edit:
                     response = try await self.chatService.generate(request)
                 }
                 try Task.checkCancellation()
-                guard self.generationID == id else { return }
+                guard self.generationID == id, self.selectedChatSessionID == sessionID else { return }
                 guard self.selectedPost?.url == targetPostURL,
                       self.editorText == baseMarkdown else {
                     if let streamingAssistantMessage {
@@ -426,7 +453,7 @@ final class AppModel: ObservableObject {
                     self.appendChatMessage(ChatMessage(
                         role: .system,
                         text: "生成中に記事または本文が変更されたため、結果を破棄しました。"
-                    ))
+                    ), in: sessionID)
                     return
                 }
 
@@ -443,37 +470,41 @@ final class AppModel: ObservableObject {
                                 role: .assistant,
                                 text: response.content,
                                 citations: response.citations
-                            )
+                            ),
+                            in: sessionID
                         )
                     }
                 case .edit:
                     try ChatDraftService.validateProposal(response.content, baseMarkdown: baseMarkdown)
+                    guard self.appendChatMessage(ChatMessage(
+                        role: .assistant,
+                        text: "記事の更新案を作りました。内容を確認して「記事に反映」を押してください。"
+                    ), in: sessionID) else { return }
                     self.chatProposal = ChatProposal(
                         postURL: targetPostURL,
                         baseMarkdown: baseMarkdown,
                         markdown: response.content
                     )
-                    self.storeChatHistoryForSelectedPost()
-                    self.appendChatMessage(ChatMessage(
-                        role: .assistant,
-                        text: "記事の更新案を作りました。内容を確認して「記事に反映」を押してください。"
-                    ))
+                    self.syncVisibleChatToSelectedSession()
                 }
             } catch is CancellationError {
                 return
             } catch {
+                guard self.generationID == id, self.selectedChatSessionID == sessionID else { return }
+                self.savePartialResponse()
                 if let streamingAssistantMessage,
                    self.chatMessages.first(where: { $0.id == streamingAssistantMessage.id })?.text
                     .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
                     self.removeChatMessage(id: streamingAssistantMessage.id)
                 }
-                self.appendChatMessage(ChatMessage(role: .system, text: error.localizedDescription))
+                self.appendChatMessage(ChatMessage(role: .system, text: error.localizedDescription), in: sessionID)
             }
         }
     }
 
     /// Generates an image only after the user explicitly chooses the image action.
     func generateChatImage(from messageID: UUID? = nil) {
+        guard refreshVisibleHistoryIfNeeded(), let sessionID = selectedChatSessionID else { return }
         let sourceMessage: ChatMessage?
         if let messageID {
             guard let found = chatMessages.first(where: { $0.id == messageID && $0.role == .user }) else { return }
@@ -497,43 +528,43 @@ final class AppModel: ObservableObject {
         }.joined(separator: "\n")
         let articleContext = String(editorText.prefix(12_000))
         let prompt = "会話と記事を参考に、最後の依頼に沿う画像を1枚作成してください。記事は先頭から最大12,000文字です。\n記事:\n\(articleContext)\n会話:\n\(context)\n画像の依頼:\n\(message)"
-        if messageID == nil { chatInput = "" }
         let userMessage = ChatMessage(role: .user, text: message)
-        appendChatMessage(userMessage)
+        guard appendChatMessage(userMessage, in: sessionID, canDefer: false) else { return }
+        if messageID == nil { chatInput = "" }
         updateSelectedChatSessionTitle(with: message)
         pendingUserMessageID = userMessage.id
         pendingAssistantMessageID = nil
         isGenerating = true
         let id = UUID()
         generationID = id
+        generationSessionID = sessionID
         generationTask = Task { [weak self] in
             guard let self else { return }
             defer {
                 if self.generationID == id {
-                    self.isGenerating = false
-                    self.generationID = nil
-                    self.pendingUserMessageID = nil
-                    self.pendingAssistantMessageID = nil
-                    self.generationTask = nil
+                    self.finishGeneration()
                 }
             }
             do {
                 let data = try await self.chatService.generateImage(prompt: prompt)
                 try Task.checkCancellation()
                 guard self.generationID == id, self.selectedPost?.url == targetPostURL else { return }
-                self.appendChatMessage(ChatMessage(role: .assistant, text: "画像を生成しました。", imageData: data))
+                self.appendChatMessage(ChatMessage(role: .assistant, text: "画像を生成しました。", imageData: data), in: sessionID)
             } catch is CancellationError {
                 return
             } catch {
                 guard self.generationID == id else { return }
-                self.appendChatMessage(ChatMessage(role: .system, text: error.localizedDescription))
+                self.appendChatMessage(ChatMessage(role: .system, text: error.localizedDescription), in: sessionID)
             }
         }
     }
 
     func applyProposal() {
-        guard !isPublishing, let proposal = chatProposal else { return }
+        guard !isPublishing, let proposal = chatProposal, let session = selectedChatSessionID else { return }
         do {
+            try flushHistoryWrites()
+            guard selectedChatSessionID == session else { return }
+            guard try chatHistoryStore.contains(session) else { discardDeletedSession(session); return }
             let appliedMarkdown = try ApplyChatProposalUseCase(repository: repository()).execute(
                 proposal: proposal,
                 selectedPost: selectedPost,
@@ -543,7 +574,7 @@ final class AppModel: ObservableObject {
             savedText = appliedMarkdown
             refreshSelectedMetadata()
             chatProposal = nil
-            storeChatHistoryForSelectedPost()
+            syncVisibleChatToSelectedSession()
             statusMessage = "チャットの更新案を保存して反映しました"
         } catch {
             present(error)
@@ -552,7 +583,7 @@ final class AppModel: ObservableObject {
 
     func discardProposal() {
         chatProposal = nil
-        storeChatHistoryForSelectedPost()
+        syncVisibleChatToSelectedSession()
         statusMessage = "チャットの更新案を破棄しました"
     }
 
@@ -562,15 +593,19 @@ final class AppModel: ObservableObject {
         let hasGeneratedText = pendingAssistantMessageID.flatMap { id in
             chatMessages.first(where: { $0.id == id })?.text
         }?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-        if !hasGeneratedText, let pendingUserMessageID {
-            chatMessages.removeAll { $0.id == pendingUserMessageID }
-            if let pendingAssistantMessageID {
-                chatMessages.removeAll { $0.id == pendingAssistantMessageID }
-            }
-            storeChatHistoryForSelectedPost()
+        if hasGeneratedText {
+            savePartialResponse()
+        } else if let pendingUserMessageID {
+            removeChatMessage(id: pendingUserMessageID)
+            if let pendingAssistantMessageID { removeChatMessage(id: pendingAssistantMessageID) }
         }
+        finishGeneration()
+    }
+
+    private func finishGeneration() {
         generationTask = nil
         generationID = nil
+        generationSessionID = nil
         pendingUserMessageID = nil
         pendingAssistantMessageID = nil
         isGenerating = false
@@ -1025,7 +1060,7 @@ final class AppModel: ObservableObject {
             savedText = markdown
             editorSelectionRequest = nil
             chatProposal = nil
-            storeChatHistoryForSelectedPost()
+            syncVisibleChatToSelectedSession()
             refreshSelectedMetadata()
             statusMessage = "Markdownファイルの更新を反映しました"
         } catch {
@@ -1041,33 +1076,143 @@ final class AppModel: ObservableObject {
     }
 
     private func resetChat() {
+        clearDisplayedHistory()
+        chatInput = ""
+    }
+
+    private func clearDisplayedHistory() {
         chatMessages = []
         chatSessions = []
         selectedChatSessionID = nil
         chatProposal = nil
-        chatInput = ""
-    }
-
-    private func storeChatHistoryForSelectedPost() {
-        guard let selectedPost else { return }
-        syncVisibleChatToSelectedSession()
-        chatSessionsByPostURL[selectedPost.url] = chatSessions
-        selectedChatSessionIDByPostURL[selectedPost.url] = selectedChatSessionID
     }
 
     private func restoreChatSessions(for postURL: URL) {
-        let sessions = chatSessionsByPostURL[postURL] ?? [ChatSession()]
-        let selectedID = selectedChatSessionIDByPostURL[postURL]
-        let session = sessions.first(where: { $0.id == selectedID }) ?? sessions[0]
-        chatSessions = sessions
+        do {
+            try flushHistoryWrites()
+            showChatHistory(try chatHistoryStore.load(for: postURL))
+        } catch {
+            clearDisplayedHistory()
+            presentHistoryError(error)
+        }
+    }
+
+    @discardableResult
+    private func refreshVisibleHistoryIfNeeded() -> Bool {
+        guard !isGenerating, let article = selectedPost?.url else { return false }
+        do {
+            try flushHistoryWrites()
+            if try chatHistoryStore.needsRefresh() || selectedChatSessionID == nil {
+                showChatHistory(try chatHistoryStore.load(for: article, preferring: selectedChatSessionID))
+            }
+            return true
+        } catch {
+            presentHistoryError(error)
+            return false
+        }
+    }
+
+    private func showChatHistory(_ history: ChatHistoryStore.History) {
+        chatSessions = history.sessions.map { session in
+            var session = session
+            session.proposal = proposalsBySessionID[session.id]
+            return session
+        }
+        let session = chatSessions.first { $0.id == history.selectedID } ?? chatSessions[0]
         selectedChatSessionID = session.id
         chatMessages = session.messages
         chatProposal = session.proposal
     }
 
-    private func appendChatMessage(_ message: ChatMessage) {
+    /// Keep undelivered edits in order. Each retry targets its original session, including after article switches.
+    private func flushHistoryWrites() throws {
+        while let edit = pendingHistoryWrites.first {
+            do {
+                try edit.apply(to: chatHistoryStore)
+                pendingHistoryWrites.removeFirst()
+            } catch ChatHistoryError.deletedSession {
+                discardDeletedSession(edit.session)
+            }
+        }
+    }
+
+    private func scheduleHistoryRetry() {
+        guard historyRetryTask == nil else { return }
+        historyRetryTask = Task { [weak self] in
+            var delay = 1
+            while self?.pendingHistoryWrites.isEmpty == false {
+                try? await Task.sleep(for: .seconds(delay))
+                do { try self?.flushHistoryWrites() } catch { delay = min(30, delay * 2) }
+            }
+            self?.historyRetryTask = nil
+        }
+    }
+
+    private func writeHistory(_ edit: HistoryWrite, canDefer: Bool) -> Bool {
+        guard selectedChatSessionID == edit.session else { return false }
+        do {
+            try flushHistoryWrites()
+            guard selectedChatSessionID == edit.session else { return false }
+            try edit.apply(to: chatHistoryStore)
+            return true
+        } catch ChatHistoryError.deletedSession {
+            discardDeletedSession(edit.session)
+            return false
+        } catch {
+            presentHistoryError(error)
+            if canDefer {
+                if let index = pendingHistoryWrites.firstIndex(where: { $0.id == edit.id }) {
+                    pendingHistoryWrites[index] = edit
+                } else {
+                    pendingHistoryWrites.append(edit)
+                }
+                scheduleHistoryRetry()
+            }
+            return canDefer
+        }
+    }
+
+    private func discardDeletedSession(_ id: UUID) {
+        pendingHistoryWrites.removeAll { $0.session == id }
+        proposalsBySessionID.removeValue(forKey: id)
+        guard selectedChatSessionID == id, let article = selectedPost?.url else { return }
+        generationTask?.cancel()
+        finishGeneration()
+        clearDisplayedHistory()
+        do { showChatHistory(try chatHistoryStore.load(for: article, preferring: id)) }
+        catch { presentHistoryError(error) }
+    }
+
+    private func acceptsStreamingResponse(in session: UUID) -> Bool {
+        guard selectedChatSessionID == session else { return false }
+        // If the store is temporarily unavailable, the final write will retry. A confirmed deletion wins immediately.
+        if (try? chatHistoryStore.contains(session)) == false {
+            discardDeletedSession(session)
+            return false
+        }
+        return true
+    }
+
+    private func presentHistoryError(_ error: Error) {
+        errorMessage = "チャット履歴にアクセスできませんでした。\n\(error.localizedDescription)"
+    }
+
+    private func savePartialResponse() {
+        guard let session = generationSessionID, let id = pendingAssistantMessageID,
+              let message = chatMessages.first(where: { $0.id == id }), !message.text.isEmpty else { return }
+        _ = writeHistory(HistoryWrite(session: session, id: id, created: chatHistoryStore.currentDate, message: message), canDefer: true)
+    }
+
+    @discardableResult
+    private func appendChatMessage(_ message: ChatMessage, in originalSession: UUID? = nil, canDefer: Bool = true) -> Bool {
+        guard let session = originalSession ?? selectedChatSessionID, session == selectedChatSessionID else { return false }
+        if message.role != .assistant || !message.text.isEmpty {
+            let write = HistoryWrite(session: session, id: message.id, created: chatHistoryStore.currentDate, message: message)
+            guard writeHistory(write, canDefer: canDefer) else { return false }
+        }
         chatMessages.append(message)
         syncVisibleChatToSelectedSession()
+        return true
     }
 
     private func appendStreamingDelta(_ delta: ChatDraftStreamDelta, to messageID: UUID) {
@@ -1084,29 +1229,33 @@ final class AppModel: ObservableObject {
         syncVisibleChatToSelectedSession()
     }
 
-    private func replaceChatMessage(id: UUID, with message: ChatMessage) {
-        guard let index = chatMessages.firstIndex(where: { $0.id == id }) else { return }
+    private func replaceChatMessage(id: UUID, with message: ChatMessage, in session: UUID) {
+        let write = HistoryWrite(session: session, id: id, created: chatHistoryStore.currentDate, message: message)
+        guard writeHistory(write, canDefer: true), let index = chatMessages.firstIndex(where: { $0.id == id }) else { return }
         chatMessages[index] = message
         syncVisibleChatToSelectedSession()
     }
 
     private func removeChatMessage(id: UUID) {
+        guard let session = generationSessionID, selectedChatSessionID == session else { return }
+        let edit = HistoryWrite(session: session, id: id, created: chatHistoryStore.currentDate, message: nil)
+        guard writeHistory(edit, canDefer: true) else { return }
         chatMessages.removeAll { $0.id == id }
         syncVisibleChatToSelectedSession()
     }
 
     private func updateSelectedChatSessionTitle(with message: String) {
         guard let index = chatSessions.firstIndex(where: { $0.id == selectedChatSessionID }),
-              chatSessions[index].title == "新しいチャット" else { return }
-        let title = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
-        chatSessions[index].title = title.isEmpty ? "新しいチャット" : title
-        storeChatHistoryForSelectedPost()
+              chatSessions[index].title == ChatSession.defaultTitle else { return }
+        chatSessions[index].title = ChatSession.title(from: message)
+        syncVisibleChatToSelectedSession()
     }
 
     private func syncVisibleChatToSelectedSession() {
         guard let index = chatSessions.firstIndex(where: { $0.id == selectedChatSessionID }) else { return }
         chatSessions[index].messages = chatMessages
         chatSessions[index].proposal = chatProposal
+        proposalsBySessionID[chatSessions[index].id] = chatProposal
     }
 
     private func refreshSelectedMetadata() {

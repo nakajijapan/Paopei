@@ -10,6 +10,10 @@ Paopei is a macOS app for creating, editing, previewing, and publishing Hugo blo
 - Hugo is required for previews and publishing; Git is required for publishing.
 - AI chat requires an OpenRouter API key and an internet connection. The API key is stored in the macOS Keychain. Post content and conversations are sent to the service, so do not enter sensitive information.
 
+## Chat history
+
+Reopen an article and use its chat picker to revisit past conversations. Paopei keeps messages, cited links, and generated images for 365 days in `~/Library/Application Support/Paopei/ChatHistory/history.sqlite3` on your Mac. It removes expired messages at launch and during use. The trash button deletes the selected conversation. Unapplied article edits are temporary.
+
 ## Development
 
 ```sh
