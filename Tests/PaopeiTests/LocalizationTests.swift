@@ -30,6 +30,24 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func testAppUsesThePreferredSupportedLanguage() {
+        let language = Bundle.preferredLocalizations(from: ["en", "ja"], forPreferences: Locale.preferredLanguages).first
+        XCTAssertEqual(L10n.text("Check for Updates…"), language == "ja" ? "アップデートを確認…" : "Check for Updates…")
+    }
+
+    func testDefaultEditingInstructionsPreservePublishingFieldsInBothLanguages() throws {
+        let key = "post.defaultEditingInstructions"
+        let english = try XCTUnwrap(translations(for: "en")[key])
+        XCTAssertTrue(english.contains("Return only the complete Markdown"))
+        XCTAssertTrue(english.contains("Do not change the draft value"))
+        XCTAssertTrue(english.contains("Preserve the date exactly as it appears in the current post, including its formatting"))
+
+        let japanese = try XCTUnwrap(translations(for: "ja")[key])
+        XCTAssertTrue(japanese.contains("Markdown全文だけ"))
+        XCTAssertTrue(japanese.contains("draftの値を変更してはいけません"))
+        XCTAssertTrue(japanese.contains("dateは現在の記事の値をそのまま残し、表記を含めて変更してはいけません"))
+    }
+
     private func translations(for language: String) throws -> [String: String] {
         let url = try XCTUnwrap(L10n.bundle.url(
             forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: language
