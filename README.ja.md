@@ -1,16 +1,33 @@
+<div align="center">
+
+<img src="docs/images/paopei-icon.png" alt="Paopeiのアプリアイコン" width="256" height="256">
+
 # Paopei
 
-<img src="Support/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" alt="Paopeiのアプリアイコン" width="128" height="128">
+**自分のHugoテーマで記事をプレビューできる、macOS用のMarkdownエディタ。**
 
-**Markdown を書くと、隣に自分の Hugo テーマで記事が表示されます。** Paopei は、手元のブログの Markdown ファイルを使って、下書きからプレビュー、投稿までできる macOS アプリです。
+[**macOS版をダウンロード**](https://github.com/nakajijapan/Paopei/releases/latest) · [サンプルブログで試す](#サンプルブログで試す) · [English](README.md)
 
-[macOS 版をダウンロード](https://github.com/nakajijapan/Paopei/releases/latest) · [サンプルブログで試す](#サンプルブログで試す) · [English](README.md)
+<sub>macOS 15以降 · Macの言語設定に合わせて日本語または英語で表示します。</sub>
 
-PaopeiはmacOSの言語設定に合わせて、日本語または英語で表示します。
+![Paopeiで「山の朝を歩く」を編集中の画面。Markdownの下書きと、Hugoで描画した記事が並ぶ](docs/images/editor-preview.png)
 
-![Paopei で「山の朝を歩く」を編集中の画面。左に記事一覧、右に Markdown と Hugo で描画した記事が並ぶ](docs/images/editor-preview.png)
+*画面は独自テーマを使ったデモブログです。以下のサンプルではシンプルなレイアウトを使います。*
 
-*画面は独自テーマを使ったデモブログです。以下のサンプルではシンプルなレイアウトで試せます。*
+</div>
+
+## Paopeiという名前の由来
+
+「宝貝（パオペイ）」は中国語で「宝物」を意味します。小説『封神演義』では、仙人たちが使う不思議な道具を指します。[台湾教育部の辞典「寶貝」](https://dict.concised.moe.edu.tw/dictView.jsp?ID=749&la=0&powerMode=0)・[講談社『封神演義』](https://www.kodansha.co.jp/book/products/0000193269)
+
+Paopeiは、Hugoでブログを書く人にとっての「宝貝」です。Paopeiで下書きを書くと、HugoがそのMarkdownを自分のブログのテーマで記事に仕立てます。Hugoと組み合わせてこそ力を発揮する、そんな道具にしたいと考えて名付けました。
+
+## できること
+
+- **自分のリポジトリで書く。** 下書きはブログの `content/posts/` にMarkdownファイルとして保存されます。
+- **自分のテーマで確かめる。** 編集しながら、サイトのレイアウトでHugoが描画した記事を確認できます。
+- **AIに推敲を頼む。** OpenRouterのキーを設定すると、下書きについて質問したり、編集案を読んでから反映したりできます。
+- **公開前に差分を見る。** 公開先と変更されるページを確認してから、GitHubに投稿できます。[投稿の設定](#paopei-から投稿する)
 
 ## サンプルブログで試す
 

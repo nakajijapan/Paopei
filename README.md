@@ -1,16 +1,33 @@
+<div align="center">
+
+<img src="docs/images/paopei-icon.png" alt="Paopei app icon" width="256" height="256">
+
 # Paopei
 
-<img src="Support/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" alt="Paopei app icon" width="128" height="128">
+**A Markdown editor for macOS that previews posts in your own Hugo theme.**
 
-**Write in Markdown. See the post take shape in your own Hugo theme.** Paopei is a macOS app for drafting, previewing, and publishing posts from the Markdown files in your blog.
+[**Download for macOS**](https://github.com/nakajijapan/Paopei/releases/latest) · [Try the sample blog](#try-the-sample-blog) · [日本語](README.ja.md)
 
-[Download for macOS](https://github.com/nakajijapan/Paopei/releases/latest) · [Try the sample blog](#try-the-sample-blog) · [Japanese guide](README.ja.md)
+<sub>macOS 15 or later · The interface follows your Mac’s English or Japanese language preference.</sub>
 
-Paopei uses your macOS language preference to display the interface in English or Japanese.
+![A Markdown draft alongside the same post rendered in the blog’s Hugo theme](docs/images/editor-preview-en.png)
 
-![The Markdown for “Morning on the ridge” on the left and the same post rendered in its Hugo theme on the right](docs/images/editor-preview-en.png)
+*The demo blog shown here uses its own theme. The sample below uses a plain layout.*
 
-*The demo blog above uses its own theme. The sample below uses a plain layout.*
+</div>
+
+## Why Paopei?
+
+The Chinese word 寶貝 means “treasure.” In Japanese editions of the novel *Fengshen Yanyi*, 宝貝 (read *paopei*) refers to a magical tool wielded by an immortal. [Dictionary entry for 寶貝](https://dict.concised.moe.edu.tw/dictView.jsp?ID=749&la=0&powerMode=0) · [Kodansha’s edition of the novel](https://www.kodansha.co.jp/book/products/0000193269)
+
+Paopei takes its name from those tools. It comes into its own in the hands of someone writing with Hugo. You draft a post in Paopei, and Hugo turns the Markdown into a page in your blog’s own theme.
+
+## What you can do
+
+- **Write in your own repository.** Drafts are ordinary Markdown files in your blog’s `content/posts/` folder.
+- **Preview with your theme.** See how Hugo renders a draft with your site’s layouts while you edit.
+- **Edit with AI.** With an OpenRouter key, you can ask questions about a draft and review suggested edits before applying them.
+- **Check what will go live.** Review the destination and changed pages before publishing to GitHub. [Publishing setup](#publish-from-paopei)
 
 ## Try the sample blog
 
