@@ -85,6 +85,7 @@
 "Chat.guide.headings.title" = "Suggest headings";
 "Chat.guide.suggestion.accessibilityLabel" = "%@: %@";
 "Chat.guide.suggestion.help" = "Insert this request into the message field";
+"Chat.history.error.access" = "Could not access chat history.\n%@";
 "Chat.message.copy.accessibilityHint" = "Copy the response as Markdown to the clipboard";
 "Chat.message.copy.accessibilityLabel" = "Copy response";
 "Chat.message.copy.completedAccessibilityLabel" = "Response copied";
@@ -138,6 +139,7 @@
 "Chat.sessions.new.help" = "Create another chat for this post";
 "Chat.sessions.picker.accessibilityLabel" = "Switch chats for this post";
 "Chat.sessions.picker.title" = "Chat";
+"Chat.sessions.saved.title" = "Saved Chat";
 "Chat.sessions.status.created" = "Created a new chat";
 "Chat.sessions.status.deleted" = "Deleted the chat";
 "Chat.sessions.untitled.title" = "New Chat";

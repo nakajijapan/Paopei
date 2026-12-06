@@ -85,6 +85,7 @@
 "Chat.guide.headings.title" = "見出しを提案";
 "Chat.guide.suggestion.accessibilityLabel" = "%@：%@";
 "Chat.guide.suggestion.help" = "入力欄へ依頼文をセットします";
+"Chat.history.error.access" = "チャット履歴にアクセスできませんでした。\n%@";
 "Chat.message.copy.accessibilityHint" = "回答のMarkdownをクリップボードへコピーします";
 "Chat.message.copy.accessibilityLabel" = "回答をコピー";
 "Chat.message.copy.completedAccessibilityLabel" = "回答をコピーしました";
@@ -138,6 +139,7 @@
 "Chat.sessions.new.help" = "この記事に新しいチャットを作成";
 "Chat.sessions.picker.accessibilityLabel" = "この記事のチャットを切り替え";
 "Chat.sessions.picker.title" = "チャット";
+"Chat.sessions.saved.title" = "保存済みのチャット";
 "Chat.sessions.status.created" = "新しいチャットを作成しました";
 "Chat.sessions.status.deleted" = "チャットを削除しました";
 "Chat.sessions.untitled.title" = "新しいチャット";

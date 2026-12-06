@@ -35,7 +35,11 @@ Select your site’s root folder using the same gear. Paopei reads Markdown from
 
 - **Add an image.** Copy an image and paste it where you want it in the editor. Paopei saves the image in your site and inserts its Markdown reference at the cursor.
 - **Use AI chat.** In settings, select the sparkles icon and save your OpenRouter API key. In the chat panel, use the left mode to ask a question or the right mode to request an edit. Read the proposed changes, then use the button at the bottom right of the proposal to apply them. The key stays in macOS Keychain. Requests send article content and conversation context to OpenRouter and the model provider, so keep sensitive information out of the chat and article.
-- **Generate an image** (introduced after v1.2.1). Type a request in chat and click the photo-with-plus button below the input, or use the image action on a previous request. The request, the first 12,000 characters of the post, and recent conversation go to the selected image model via OpenRouter and incur usage charges. Under **AI Assistant → Image Generation**, you can fetch and select a model, then click **Save**. The default is Gemini 2.5 Flash Image. Image generation uses only endpoints with zero data retention (ZDR). Use the button beneath the generated image to save it and append it to the post. Images left in chat are cleared when the app quits.
+- **Generate an image** (introduced after v1.2.1). Type a request in chat and click the photo-with-plus button below the input, or use the image action on a previous request. The request, the first 12,000 characters of the post, and recent conversation go to the selected image model via OpenRouter and incur usage charges. Under **AI Assistant → Image Generation**, you can fetch and select a model, then click **Save**. The default is Gemini 2.5 Flash Image. Image generation uses only endpoints with zero data retention (ZDR). Use the button beneath the generated image to save it and append it to the post.
+
+### Chat history
+
+Reopen an article and use its chat picker to revisit past conversations. Paopei keeps messages, cited links, and generated images for 365 days in `~/Library/Application Support/Paopei/ChatHistory/history.sqlite3` on your Mac. It removes expired messages at launch and during use. The trash button deletes the selected conversation. Unapplied article edits are temporary.
 
 ### Publish from Paopei
 
