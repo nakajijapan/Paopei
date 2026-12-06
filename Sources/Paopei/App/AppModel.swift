@@ -620,7 +620,13 @@ final class AppModel: ObservableObject {
         openRouterModelID = openRouterSettingsStore.modelID()
     }
 
-    func saveAISettings(apiKey: String, modelID: String) throws {
+    var openRouterImageModelID: String { openRouterSettingsStore.imageModelID() }
+
+    func fetchZDRImageModels() async throws -> [OpenRouterModel] {
+        try await chatService.fetchZDRImageModels()
+    }
+
+    func saveAISettings(apiKey: String, modelID: String, imageModelID: String? = nil) throws {
         cancelChatGeneration()
         isSavingAISettings = true
         defer { isSavingAISettings = false }
@@ -634,6 +640,9 @@ final class AppModel: ObservableObject {
             throw OpenRouterError.keychain
         }
         openRouterSettingsStore.saveModelID(modelID)
+        if let imageModelID {
+            openRouterSettingsStore.saveImageModelID(imageModelID)
+        }
         openRouterModelID = openRouterSettingsStore.modelID()
         prepareAISettings()
         statusMessage = "OpenRouterのAI設定を保存しました"
