@@ -7,11 +7,11 @@
 "Common.button.revertChanges" = "変更を取り消す";
 "Common.button.save" = "保存";
 "Common.error.alert.title" = "処理できませんでした";
-"Common.error.commandFailed" = "%@ に失敗しました。\n%@";
+"Common.error.commandFailed" = "%1$@ に失敗しました。\n%2$@";
 "Common.error.unknown" = "不明なエラーです。";
 "Common.status.error" = "エラー";
 "Common.status.saved" = "保存しました";
-"Common.textField.characterCount" = "%lld / %lld文字";
+"Common.textField.characterCount" = "%1$lld / %2$lld文字";
 
 /* Browser */
 "Browser.address.error.invalidAddress" = "HTTPSの公開URLを入力してください。file:、data:、javascript:、ローカルネットワークは開けません。";
@@ -83,7 +83,7 @@
 "Chat.guide.edit.review.subtitle" = "公開品質を最終チェックします。";
 "Chat.guide.edit.review.title" = "公開前に確認";
 "Chat.guide.headings.title" = "見出しを提案";
-"Chat.guide.suggestion.accessibilityLabel" = "%@：%@";
+"Chat.guide.suggestion.accessibilityLabel" = "%1$@：%2$@";
 "Chat.guide.suggestion.help" = "入力欄へ依頼文をセットします";
 "Chat.history.error.access" = "チャット履歴にアクセスできませんでした。\n%@";
 "Chat.message.copy.accessibilityHint" = "回答のMarkdownをクリップボードへコピーします";
@@ -106,7 +106,7 @@
 "Chat.openRouter.apiKey.redaction" = "[APIキー]";
 "Chat.openRouter.error.decode" = "OpenRouterの応答を読み取れませんでした。";
 "Chat.openRouter.error.emptyResponse" = "OpenRouterから空の応答が返されました。";
-"Chat.openRouter.error.httpDetail" = "OpenRouterがエラーを返しました（HTTP %lld）: %@";
+"Chat.openRouter.error.httpDetail" = "OpenRouterがエラーを返しました（HTTP %1$lld）: %2$@";
 "Chat.openRouter.error.httpStatus" = "OpenRouterがエラーを返しました（HTTP %lld）。";
 "Chat.openRouter.error.interrupted" = "OpenRouterの生成が途中で終了しました（finish_reason: %@）。";
 "Chat.openRouter.error.invalidRequest" = "OpenRouterへのリクエストを作成できませんでした。";
@@ -175,7 +175,7 @@
 "Editor.markdown.textArea.accessibilityLabel" = "Markdownエディタ";
 "Editor.menu.find.button" = "検索…";
 "Editor.status.reloadedFile" = "Markdownファイルの更新を反映しました";
-"Editor.statusBar.cursorAndCount" = "行 %lld、列 %lld     Markdown     UTF-8     %lld 文字";
+"Editor.statusBar.cursorAndCount" = "行 %1$lld、列 %2$lld     Markdown     UTF-8     %3$lld 文字";
 "Editor.toolbar.save.help" = "編集中の記事を保存（Command＋S）";
 "Editor.toolbar.settings.accessibilityLabel" = "リポジトリ設定を開く";
 "Editor.toolbar.settings.button" = "リポジトリ設定";
@@ -197,7 +197,7 @@
 "Images.import.error.photos" = "Photosから画像データを読み込めませんでした。";
 "Images.import.error.readFile" = "画像ファイルを読み込めません: %@";
 "Images.import.error.selectionChanged" = "記事が切り替わったため画像の取り込みを中止しました。";
-"Images.import.error.sequenceLimit" = "%@年%@月の画像連番が上限999を超えます。";
+"Images.import.error.sequenceLimit" = "%1$@年%2$@月の画像連番が上限999を超えます。";
 "Images.import.error.unsupportedFormat" = "対応していない画像形式です: %@\nJPG、JPEG、PNG、GIFを選択してください。";
 "Images.import.status.appended" = "%lld枚の画像を保存し、記事末尾へ追加しました";
 "Images.import.status.importing" = "画像を取り込んでいます…";
@@ -234,7 +234,7 @@
 "Images.paste.error.postChanged" = "画像の取り込み中に記事または本文が変更されたため、ペーストを中止しました。";
 "Images.paste.status.alreadyImporting" = "画像の取り込みが完了してからもう一度ペーストしてください";
 "Images.paste.status.importing" = "クリップボードの画像を取り込んでいます…";
-"Images.webImport.confirmation.message" = "画像URL: %@\n出典ページ: %@\n\n利用条件・著作権を確認してください。JPEG・PNG・GIF（10MB以下）だけを保存し、出典URLをMarkdownへ追加します。公開・投稿は行いません。";
+"Images.webImport.confirmation.message" = "画像URL: %1$@\n出典ページ: %2$@\n\n利用条件・著作権を確認してください。JPEG・PNG・GIF（10MB以下）だけを保存し、出典URLをMarkdownへ追加します。公開・投稿は行いません。";
 "Images.webImport.confirmation.save.button" = "保存してMarkdownへ挿入";
 "Images.webImport.confirmation.title" = "外部画像を記事に保存しますか？";
 "Images.webImport.contextMenu.save.button" = "記事に画像を保存して挿入…";
@@ -264,10 +264,10 @@
 "Posts.list.header.title" = "記事";
 "Posts.list.loading.accessibilityLabel" = "記事一覧を読み込み中";
 "Posts.list.reload.help" = "記事一覧を再読み込み";
-"Posts.list.row.accessibilityLabel" = "%@、%@、画像%lld枚";
+"Posts.list.row.accessibilityLabel" = "%1$@、%2$@、画像%3$lld枚";
 "Posts.list.searchField.title" = "記事を検索";
 "Posts.list.status.loading" = "記事一覧を読み込んでいます…";
-"Posts.list.yearHeader.accessibilityLabel" = "%@、%lld件";
+"Posts.list.yearHeader.accessibilityLabel" = "%1$@、%2$lld件";
 "Posts.list.yearHeader.count" = "%lld件";
 "Posts.list.yearHeader.undated" = "日付未設定";
 "Posts.list.yearHeader.year" = "%@年";
@@ -295,10 +295,10 @@
 "Posts.trash.status.moved" = "記事をゴミ箱に移動しました";
 
 /* Preview */
-"Preview.dateIssue.error.cannotFix" = "%@ の date は安全に自動修正できません。%@";
+"Preview.dateIssue.error.cannotFix" = "%1$@ の date は安全に自動修正できません。%2$@";
 "Preview.dateIssue.fix.button" = "日付を修正して保存";
 "Preview.dateIssue.fix.help" = "月または日だけがゼロ埋めされていない date を、安全なISO 8601形式へ修正して元の記事へ保存します";
-"Preview.dateIssue.location" = "%@: %lld行目の `date: %@`\n修正: %@";
+"Preview.dateIssue.location" = "%1$@: %2$lld行目の `date: %3$@`\n修正: %4$@";
 "Preview.dateIssue.summary" = "プレビューに含まれる記事の日付が不正です。Hugoは実行していません。\n\n%@";
 "Preview.error.header.title" = "Previewを表示できません";
 "Preview.error.retry.button" = "再試行";
@@ -322,7 +322,7 @@
 /* Publishing */
 "Publishing.profile.error.invalidRepositories" = "投稿設定は異なる2つの owner/repository と、公開ブランチ main または master を指定してください。";
 "Publishing.profile.error.missingConfiguration" = "投稿するには、Hugoソースに .paopei.json を作成して投稿先を設定してください。";
-"Publishing.profile.error.readFile" = "%@ を読み込めません。\n%@";
+"Publishing.profile.error.readFile" = "%1$@ を読み込めません。\n%2$@";
 "Publishing.review.changedFiles.title" = "公開ファイルの差分（%lld件）";
 "Publishing.review.changedPosts.empty" = "記事の変更はありません。";
 "Publishing.review.changedPosts.title" = "変更される記事（%lld件）";
@@ -353,7 +353,7 @@
 "Publishing.validation.error.overlappingRepositories" = "Hugoソースと公開生成物に同じフォルダは指定できません。";
 "Publishing.validation.error.remoteMismatch" = "origin の取得先または投稿先が投稿設定の %@ と一致しません。";
 "Publishing.validation.error.stagedChanges" = "Hugoソースに既にステージ済みの変更があります。意図しないcommitを避けるため投稿を中止しました。";
-"Publishing.validation.error.wrongBranch" = "公開生成物リポジトリは%@ブランチである必要があります。現在: %@";
+"Publishing.validation.error.wrongBranch" = "公開生成物リポジトリは%1$@ブランチである必要があります。現在: %2$@";
 
 /* Settings */
 "Settings.ai.apiKey.fieldDescription" = "保存済みのキーは表示しません。空欄のまま保存すると現在のキーを維持します。";
@@ -388,7 +388,7 @@
 "Settings.ai.keychain.error.unavailable" = "KeychainのAPIキーを操作できませんでした。";
 "Settings.ai.model.title" = "モデル";
 "Settings.ai.modelField.accessibilityLabel" = "OpenRouterモデルID";
-"Settings.ai.modelField.description" = "空欄の場合は%@（%@）を使います。モデルIDは常に手入力できます。";
+"Settings.ai.modelField.description" = "空欄の場合は%1$@（%2$@）を使います。モデルIDは常に手入力できます。";
 "Settings.ai.modelField.title" = "モデルID";
 "Settings.ai.modelPicker.accessibilityLabel" = "取得したOpenRouterモデルから選択";
 "Settings.ai.modelPicker.empty" = "OpenRouterから利用可能なモデルを取得できませんでした。モデルIDは手入力できます。";

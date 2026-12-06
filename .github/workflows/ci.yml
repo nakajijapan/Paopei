@@ -26,6 +26,7 @@ jobs:
           done
           echo 'A compatible Xcode installation is required.' >&2
           exit 1
+      - run: make check-l10n
       - run: make test
       - run: make app
       - run: codesign --verify --deep --strict dist/Paopei.app

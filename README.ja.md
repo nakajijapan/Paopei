@@ -60,6 +60,8 @@ make app
 open dist/Paopei.app
 ```
 
+翻訳を変更したら `make check-l10n` を実行します。初回に指定バージョンの [Locheck](https://github.com/Asana/locheck) を取得し、英語を基準に各言語の翻訳を照合します。キーの欠落・重複や書式引数の不一致があると CI が失敗します。引数が複数ある訳文では `%1$@` や `%2$lld` のように番号を付けると、言語に合わせて語順を変えられます。
+
 <details>
 <summary>Paopei の配布とアップデート</summary>
 
