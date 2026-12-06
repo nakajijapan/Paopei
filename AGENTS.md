@@ -1,4 +1,4 @@
-# Paopei の開発ルール
+# Paopei development guidelines
 
-- PR のタイトルと本文は原則として英語で書く。ユーザーが別の言語を指定した場合は、その指定に従う。
-- コミットメッセージは原則として英語で書く。ユーザーが別の言語を指定した場合は、その指定に従う。
+- Write pull request titles, pull request descriptions, and commit messages in English unless the user requests another language.
+- Write documentation in English by default. Use Japanese only when the user explicitly requests it.
