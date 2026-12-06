@@ -42,6 +42,39 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(L10n.text("Updates.menu.check.button"), language == "ja" ? "アップデートを確認…" : "Check for Updates…")
     }
 
+    func testChatHistoryResourcesInBothLanguages() throws {
+        for language in ["en", "ja"] {
+            let url = try XCTUnwrap(L10n.bundle.url(forResource: language, withExtension: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(url: url))
+            XCTAssertEqual(L10n.text("Chat.sessions.saved.title", bundle: bundle),
+                           language == "en" ? "Saved Chat" : "保存済みのチャット")
+            let detail = "test: 100%"
+            XCTAssertEqual(L10n.text("Chat.history.error.access", detail, bundle: bundle),
+                           language == "en" ? "Could not access chat history.\n\(detail)" : "チャット履歴にアクセスできませんでした。\n\(detail)")
+        }
+    }
+
+    func testStoredNoticeUsesCurrentLanguageWhileUnmarkedTranscriptKeepsItsText() throws {
+        let key = "Chat.message.image.generated"
+        let notice = ChatMessage(role: .assistant, noticeKey: key)
+        var record = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: PropertyListEncoder().encode(notice), format: nil
+        ) as? [String: Any])
+        record["text"] = "Original transcript"
+        func decode(_ record: [String: Any]) throws -> ChatMessage {
+            let data = try PropertyListSerialization.data(fromPropertyList: record, format: .binary, options: 0)
+            return try PropertyListDecoder().decode(ChatMessage.self, from: data)
+        }
+        let restored = try decode(record)
+        XCTAssertEqual(restored.displayText, L10n.text(key))
+        XCTAssertEqual(restored.text, "Original transcript")
+
+        record.removeValue(forKey: "noticeKey")
+        XCTAssertEqual(try decode(record).displayText, "Original transcript")
+        let literal = ChatMessage(role: .user, text: key)
+        XCTAssertEqual(literal.displayText, key)
+    }
+
     func testDefaultEditingInstructionsPreservePublishingFieldsInBothLanguages() throws {
         let key = "Settings.writing.instructions.defaultValue"
         let english = try XCTUnwrap(translations(for: "en")[key])

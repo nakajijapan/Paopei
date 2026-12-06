@@ -1816,7 +1816,7 @@ private struct ChatBubble: View {
     private var content: some View {
         if message.role == .assistant {
             VStack(alignment: .leading, spacing: 10) {
-                ChatMarkdownRenderer(markdown: message.text)
+                ChatMarkdownRenderer(markdown: message.displayText)
                 if let data = message.imageData, let image = NSImage(data: data) {
                     Image(nsImage: image)
                         .resizable()
@@ -1830,7 +1830,7 @@ private struct ChatBubble: View {
                     Spacer()
                     Button {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(message.text, forType: .string)
+                        NSPasteboard.general.setString(message.displayText, forType: .string)
                         didCopyResponse = true
 
                         Task {
@@ -1867,14 +1867,14 @@ private struct ChatBubble: View {
             }
         } else if message.role == .user {
             VStack(alignment: .leading, spacing: 8) {
-                Text(message.text)
+                Text(message.displayText)
                 Button(L10n.text("Chat.message.generateImage.button"), action: generateImage)
                     .font(.caption)
                     .disabled(!canGenerateImage)
                     .help(L10n.text("Chat.message.generateImage.help"))
             }
         } else {
-            Text(message.text)
+            Text(message.displayText)
         }
     }
 

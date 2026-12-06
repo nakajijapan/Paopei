@@ -7,11 +7,11 @@
 "Common.button.revertChanges" = "Revert Changes";
 "Common.button.save" = "Save";
 "Common.error.alert.title" = "Couldn’t Complete the Operation";
-"Common.error.commandFailed" = "%@ failed.\n%@";
+"Common.error.commandFailed" = "%1$@ failed.\n%2$@";
 "Common.error.unknown" = "An unknown error occurred.";
 "Common.status.error" = "Error";
 "Common.status.saved" = "Saved";
-"Common.textField.characterCount" = "%lld / %lld characters";
+"Common.textField.characterCount" = "%1$lld / %2$lld characters";
 
 /* Browser */
 "Browser.address.error.invalidAddress" = "Enter a public HTTPS URL. Local networks and file:, data:, and javascript: URLs cannot be opened.";
@@ -83,8 +83,9 @@
 "Chat.guide.edit.review.subtitle" = "Review the post for publication.";
 "Chat.guide.edit.review.title" = "Check for publication";
 "Chat.guide.headings.title" = "Suggest headings";
-"Chat.guide.suggestion.accessibilityLabel" = "%@: %@";
+"Chat.guide.suggestion.accessibilityLabel" = "%1$@: %2$@";
 "Chat.guide.suggestion.help" = "Insert this request into the message field";
+"Chat.history.error.access" = "Could not access chat history.\n%@";
 "Chat.message.copy.accessibilityHint" = "Copy the response as Markdown to the clipboard";
 "Chat.message.copy.accessibilityLabel" = "Copy response";
 "Chat.message.copy.completedAccessibilityLabel" = "Response copied";
@@ -105,7 +106,7 @@
 "Chat.openRouter.apiKey.redaction" = "[API key]";
 "Chat.openRouter.error.decode" = "Could not read the OpenRouter response.";
 "Chat.openRouter.error.emptyResponse" = "OpenRouter returned an empty response.";
-"Chat.openRouter.error.httpDetail" = "OpenRouter returned an error (HTTP %lld): %@";
+"Chat.openRouter.error.httpDetail" = "OpenRouter returned an error (HTTP %1$lld): %2$@";
 "Chat.openRouter.error.httpStatus" = "OpenRouter returned an error (HTTP %lld).";
 "Chat.openRouter.error.interrupted" = "OpenRouter stopped generating the response (finish_reason: %@).";
 "Chat.openRouter.error.invalidRequest" = "Could not create the OpenRouter request.";
@@ -138,6 +139,7 @@
 "Chat.sessions.new.help" = "Create another chat for this post";
 "Chat.sessions.picker.accessibilityLabel" = "Switch chats for this post";
 "Chat.sessions.picker.title" = "Chat";
+"Chat.sessions.saved.title" = "Saved Chat";
 "Chat.sessions.status.created" = "Created a new chat";
 "Chat.sessions.status.deleted" = "Deleted the chat";
 "Chat.sessions.untitled.title" = "New Chat";
@@ -173,7 +175,7 @@
 "Editor.markdown.textArea.accessibilityLabel" = "Markdown editor";
 "Editor.menu.find.button" = "Find…";
 "Editor.status.reloadedFile" = "Loaded changes from the Markdown file";
-"Editor.statusBar.cursorAndCount" = "Line %lld, column %lld     Markdown     UTF-8     Characters: %lld";
+"Editor.statusBar.cursorAndCount" = "Line %1$lld, column %2$lld     Markdown     UTF-8     Characters: %3$lld";
 "Editor.toolbar.save.help" = "Save the current post (Command–S)";
 "Editor.toolbar.settings.accessibilityLabel" = "Open repository settings";
 "Editor.toolbar.settings.button" = "Repository Settings";
@@ -195,7 +197,7 @@
 "Images.import.error.photos" = "Could not load the image from Photos.";
 "Images.import.error.readFile" = "Could not read the image file: %@";
 "Images.import.error.selectionChanged" = "The selected post changed. The image import was canceled.";
-"Images.import.error.sequenceLimit" = "The image sequence for %@-%@ would exceed the limit of 999.";
+"Images.import.error.sequenceLimit" = "The image sequence for %1$@-%2$@ would exceed the limit of 999.";
 "Images.import.error.unsupportedFormat" = "Unsupported image formats: %@\nChoose JPG, JPEG, PNG, or GIF images.";
 "Images.import.status.appended" = "Images saved and appended to the post: %lld";
 "Images.import.status.importing" = "Importing images…";
@@ -232,7 +234,7 @@
 "Images.paste.error.postChanged" = "The post or its content changed during the image import. The paste was canceled.";
 "Images.paste.status.alreadyImporting" = "Wait for the image import to finish before pasting again";
 "Images.paste.status.importing" = "Importing an image from the clipboard…";
-"Images.webImport.confirmation.message" = "Image URL: %@\nSource page: %@\n\nCheck the terms of use and copyright. Only JPEG, PNG, and GIF images up to 10 MB can be saved. The source URL will be added to the Markdown. The post will not be published.";
+"Images.webImport.confirmation.message" = "Image URL: %1$@\nSource page: %2$@\n\nCheck the terms of use and copyright. Only JPEG, PNG, and GIF images up to 10 MB can be saved. The source URL will be added to the Markdown. The post will not be published.";
 "Images.webImport.confirmation.save.button" = "Save and Insert into Markdown";
 "Images.webImport.confirmation.title" = "Save this external image to the post?";
 "Images.webImport.contextMenu.save.button" = "Save and Insert Image into Post…";
@@ -262,10 +264,10 @@
 "Posts.list.header.title" = "Posts";
 "Posts.list.loading.accessibilityLabel" = "Loading the post list";
 "Posts.list.reload.help" = "Reload the post list";
-"Posts.list.row.accessibilityLabel" = "%@, %@, images: %lld";
+"Posts.list.row.accessibilityLabel" = "%1$@, %2$@, images: %3$lld";
 "Posts.list.searchField.title" = "Search posts";
 "Posts.list.status.loading" = "Loading posts…";
-"Posts.list.yearHeader.accessibilityLabel" = "%@, posts: %lld";
+"Posts.list.yearHeader.accessibilityLabel" = "%1$@, posts: %2$lld";
 "Posts.list.yearHeader.count" = "Total: %lld";
 "Posts.list.yearHeader.undated" = "No Date";
 "Posts.list.yearHeader.year" = "%@";
@@ -293,10 +295,10 @@
 "Posts.trash.status.moved" = "Moved the post to the Trash";
 
 /* Preview */
-"Preview.dateIssue.error.cannotFix" = "The date in %@ cannot be fixed automatically. %@";
+"Preview.dateIssue.error.cannotFix" = "The date in %1$@ cannot be fixed automatically. %2$@";
 "Preview.dateIssue.fix.button" = "Fix Date and Save";
 "Preview.dateIssue.fix.help" = "Add missing leading zeros to the month or day and save the ISO 8601 date in the original post";
-"Preview.dateIssue.location" = "%@: line %lld, `date: %@`\nSuggested fix: %@";
+"Preview.dateIssue.location" = "%1$@: line %2$lld, `date: %3$@`\nSuggested fix: %4$@";
 "Preview.dateIssue.summary" = "A post in the preview has an invalid date. Hugo was not started.\n\n%@";
 "Preview.error.header.title" = "Preview Unavailable";
 "Preview.error.retry.button" = "Retry";
@@ -320,7 +322,7 @@
 /* Publishing */
 "Publishing.profile.error.invalidRepositories" = "Specify two different owner/repository names and a publishing branch of main or master.";
 "Publishing.profile.error.missingConfiguration" = "To publish, create a .paopei.json file in the Hugo source repository and configure the destination.";
-"Publishing.profile.error.readFile" = "Could not read %@.\n%@";
+"Publishing.profile.error.readFile" = "Could not read %1$@.\n%2$@";
 "Publishing.review.changedFiles.title" = "Changed Output Files (%lld)";
 "Publishing.review.changedPosts.empty" = "No posts have changed.";
 "Publishing.review.changedPosts.title" = "Changed Posts (%lld)";
@@ -351,7 +353,7 @@
 "Publishing.validation.error.overlappingRepositories" = "The Hugo source folder and published output must be in different folders.";
 "Publishing.validation.error.remoteMismatch" = "The fetch or push URL for origin does not match %@ in the publishing configuration.";
 "Publishing.validation.error.stagedChanges" = "The Hugo source repository already has staged changes. Publishing was stopped to avoid committing them.";
-"Publishing.validation.error.wrongBranch" = "The output repository must be on branch %@. Current branch: %@";
+"Publishing.validation.error.wrongBranch" = "The output repository must be on branch %1$@. Current branch: %2$@";
 
 /* Settings */
 "Settings.ai.apiKey.fieldDescription" = "The saved key is hidden. Leave the field empty to keep it.";
@@ -386,7 +388,7 @@
 "Settings.ai.keychain.error.unavailable" = "Could not access the API key in Keychain.";
 "Settings.ai.model.title" = "Model";
 "Settings.ai.modelField.accessibilityLabel" = "OpenRouter model ID";
-"Settings.ai.modelField.description" = "Leave blank to use %@ (%@). You can always enter a model ID manually.";
+"Settings.ai.modelField.description" = "Leave blank to use %1$@ (%2$@). You can always enter a model ID manually.";
 "Settings.ai.modelField.title" = "Model ID";
 "Settings.ai.modelPicker.accessibilityLabel" = "Choose from the available OpenRouter models";
 "Settings.ai.modelPicker.empty" = "No models were available from OpenRouter. You can enter a model ID manually.";

@@ -64,8 +64,8 @@ enum ChatMode: String, CaseIterable, LocalizedOption, Sendable {
     var id: Self { self }
 }
 
-struct ChatMessage: Identifiable, Sendable, Equatable {
-    enum Role: Sendable, Equatable {
+struct ChatMessage: Identifiable, Sendable, Equatable, Codable {
+    enum Role: String, Sendable, Equatable, Codable {
         case user
         case assistant
         case system
@@ -76,6 +76,19 @@ struct ChatMessage: Identifiable, Sendable, Equatable {
     let text: String
     let citations: [WebCitation]
     let imageData: Data?
+    // Older transcripts and user/model text have no localization key.
+    private var noticeKey: String?
+
+    var displayText: String {
+        guard let noticeKey else { return text }
+        let translated = L10n.text(noticeKey)
+        return translated == noticeKey ? text : translated
+    }
+
+    init(role: Role, noticeKey: String, imageData: Data? = nil) {
+        self.init(role: role, text: L10n.text(noticeKey), imageData: imageData)
+        self.noticeKey = noticeKey
+    }
 
     init(id: UUID = UUID(), role: Role, text: String, citations: [WebCitation] = [], imageData: Data? = nil) {
         self.id = id
@@ -135,7 +148,7 @@ struct ChatDraftStreamDelta: Sendable, Equatable {
     }
 }
 
-struct WebCitation: Identifiable, Sendable, Equatable, Hashable {
+struct WebCitation: Identifiable, Sendable, Equatable, Hashable, Codable {
     let url: URL
     let title: String
 
@@ -159,7 +172,7 @@ struct ChatProposal: Sendable, Equatable {
     let markdown: String
 }
 
-/// A conversation scoped to one article. It stays in memory until the app exits to protect draft content.
+/// A conversation scoped to one article. Unapplied editing proposals are kept in memory.
 struct ChatSession: Identifiable, Sendable, Equatable {
     let id: UUID
     var title: String?
@@ -177,6 +190,11 @@ struct ChatSession: Identifiable, Sendable, Equatable {
         self.title = title
         self.messages = messages
         self.proposal = proposal
+    }
+
+    static func title(from message: String) -> String? {
+        let prefix = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return prefix.isEmpty ? nil : prefix
     }
 }
 
