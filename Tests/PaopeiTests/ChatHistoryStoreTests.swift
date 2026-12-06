@@ -96,6 +96,7 @@ final class ChatHistoryStoreTests: XCTestCase {
         let reopened = ChatHistoryStore(directory: directory)
         let initial = try reopened.load(for: article)
         XCTAssertEqual(initial.selectedID, selected)
+        XCTAssertEqual(initial.sessions.first(where: { $0.id == older })?.displayTitle, L10n.text("Chat.sessions.saved.title"))
         XCTAssertEqual(initial.sessions.first(where: { $0.id == older })?.messages, [])
         XCTAssertEqual(try reopened.select(older, for: article).sessions.first?.messages.last, image)
 
@@ -105,6 +106,21 @@ final class ChatHistoryStoreTests: XCTestCase {
         XCTAssertEqual(other.sessions.first(where: { $0.id == selected })?.messages, [answer])
         XCTAssertThrowsError(try reopened.select(older, for: article))
         XCTAssertEqual(try reopened.load(for: article).selectedID, selected)
+    }
+
+    func testUserTitleMatchingNewChatIsPreservedWhenReopened() throws {
+        let store = ChatHistoryStore(directory: directory)
+        let article = directory.appending(path: "article.md")
+        let empty = try store.load(for: article)
+        XCTAssertNil(empty.sessions.first?.title)
+        XCTAssertEqual(empty.sessions.first?.displayTitle, L10n.text("Chat.sessions.untitled.title"))
+
+        let literalTitle = "新しいチャット"
+        try store.save(ChatMessage(role: .user, text: literalTitle), in: empty.selectedID)
+        try store.save(ChatMessage(role: .user, text: "second question"), in: empty.selectedID)
+        let reopened = try ChatHistoryStore(directory: directory).load(for: article)
+        XCTAssertEqual(reopened.sessions.first?.title, literalTitle)
+        XCTAssertEqual(reopened.sessions.first?.displayTitle, literalTitle)
     }
 
     func testUnreadableHistoryIsReportedAndPreserved() throws {

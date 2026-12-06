@@ -20,10 +20,18 @@ struct BlogPost: Identifiable, Hashable, Sendable {
     }
 }
 
-enum PostFilter: String, CaseIterable, Identifiable {
+enum PostFilter: String, CaseIterable, LocalizedOption {
     case all = "すべて"
     case drafts = "下書き"
     case published = "公開済み"
+
+    var title: String {
+        switch self {
+        case .all: L10n.text("Posts.list.filter.all")
+        case .drafts: L10n.text("Posts.status.draft")
+        case .published: L10n.text("Posts.status.published")
+        }
+    }
 
     var id: Self { self }
 }
@@ -36,15 +44,22 @@ struct PostYearSection: Identifiable {
 
     var title: String {
         if let year {
-            return "\(year)年"
+            return L10n.text("Posts.list.yearHeader.year", String(year))
         }
-        return "日付未設定"
+        return L10n.text("Posts.list.yearHeader.undated")
     }
 }
 
-enum ChatMode: String, CaseIterable, Identifiable, Sendable {
+enum ChatMode: String, CaseIterable, LocalizedOption, Sendable {
     case consultation = "相談"
     case edit = "記事を編集"
+
+    var title: String {
+        switch self {
+        case .consultation: L10n.text("Chat.mode.ask.title")
+        case .edit: L10n.text("Chat.mode.edit.title")
+        }
+    }
 
     var id: Self { self }
 }
@@ -61,6 +76,19 @@ struct ChatMessage: Identifiable, Sendable, Equatable, Codable {
     let text: String
     let citations: [WebCitation]
     let imageData: Data?
+    // Older transcripts and user/model text have no localization key.
+    private var noticeKey: String?
+
+    var displayText: String {
+        guard let noticeKey else { return text }
+        let translated = L10n.text(noticeKey)
+        return translated == noticeKey ? text : translated
+    }
+
+    init(role: Role, noticeKey: String, imageData: Data? = nil) {
+        self.init(role: role, text: L10n.text(noticeKey), imageData: imageData)
+        self.noticeKey = noticeKey
+    }
 
     init(id: UUID = UUID(), role: Role, text: String, citations: [WebCitation] = [], imageData: Data? = nil) {
         self.id = id
@@ -146,16 +174,15 @@ struct ChatProposal: Sendable, Equatable {
 
 /// A conversation scoped to one article. Unapplied editing proposals are kept in memory.
 struct ChatSession: Identifiable, Sendable, Equatable {
-    static let defaultTitle = "新しいチャット"
-
     let id: UUID
-    var title: String
+    var title: String?
+    var displayTitle: String { title ?? L10n.text("Chat.sessions.untitled.title") }
     var messages: [ChatMessage]
     var proposal: ChatProposal?
 
     init(
         id: UUID = UUID(),
-        title: String = Self.defaultTitle,
+        title: String? = nil,
         messages: [ChatMessage] = [],
         proposal: ChatProposal? = nil
     ) {
@@ -165,9 +192,9 @@ struct ChatSession: Identifiable, Sendable, Equatable {
         self.proposal = proposal
     }
 
-    static func title(from message: String) -> String {
+    static func title(from message: String) -> String? {
         let prefix = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
-        return prefix.isEmpty ? Self.defaultTitle : prefix
+        return prefix.isEmpty ? nil : prefix
     }
 }
 
@@ -267,9 +294,9 @@ enum AppError: LocalizedError {
         case .invalidPost(let messages):
             return messages.joined(separator: "\n")
         case .commandFailed(let command, let output):
-            return "\(command) に失敗しました。\n\(output)"
+            return L10n.text("Common.error.commandFailed", command, output)
         case .noSelection:
-            return "記事が選択されていません。"
+            return L10n.text("Posts.selection.error.noPost")
         }
     }
 }

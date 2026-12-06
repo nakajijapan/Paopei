@@ -11,9 +11,9 @@ struct ImageManagementView: View {
         VStack(alignment: .leading, spacing: 0) {
             if model.selectedPost == nil {
                 ContentUnavailableView(
-                    "記事が選択されていません",
+                    L10n.text("Images.library.noSelection.title"),
                     systemImage: "doc.badge.ellipsis",
-                    description: Text("左の記事一覧から画像を管理する記事を選択してください。")
+                    description: Text(L10n.text("Images.library.noSelection.subtitle"))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -27,9 +27,9 @@ struct ImageManagementView: View {
                                 .foregroundStyle(isDropTargeted ? Color.accentColor : .secondary)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(isDropTargeted ? "ここにドロップ" : "画像をドラッグ＆ドロップ")
+                                Text(isDropTargeted ? L10n.text("Images.library.dropArea.targetedTitle") : L10n.text("Images.library.dropArea.title"))
                                     .font(.callout.weight(.semibold))
-                                Text("JPEG・PNG・GIFを記事に追加します")
+                                Text(L10n.text("Images.library.dropArea.subtitle"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -41,12 +41,12 @@ struct ImageManagementView: View {
                                 Button {
                                     showingImporter = true
                                 } label: {
-                                    Label("選択", systemImage: "plus")
+                                    Label(L10n.text("Images.library.choose.button"), systemImage: "plus")
                                 }
                                 .buttonStyle(.bordered)
-                                .help("Finderから記事へ追加する画像を選択")
-                                .accessibilityLabel("追加する画像を選択")
-                                .accessibilityHint("Finderを開いてJPEG、PNG、GIF画像を選びます")
+                                .help(L10n.text("Images.library.choose.help"))
+                                .accessibilityLabel(L10n.text("Images.library.choose.accessibilityLabel"))
+                                .accessibilityHint(L10n.text("Images.library.choose.accessibilityHint"))
                             }
                         }
                     }
@@ -73,23 +73,23 @@ struct ImageManagementView: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("画像のドロップ領域")
-                    .accessibilityHint("FinderまたはPhotosから画像をドロップすると、選択中の記事へ追加します")
+                    .accessibilityLabel(L10n.text("Images.library.dropArea.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Images.library.dropArea.accessibilityHint"))
 
                     HStack(alignment: .firstTextBaseline) {
-                        Label("参照画像", systemImage: "photo.stack")
+                        Label(L10n.text("Images.library.header.title"), systemImage: "photo.stack")
                             .font(.headline)
                         Spacer()
-                        Text("\(model.referencedImages.count)枚")
+                        Text(L10n.text("Images.library.header.count", model.referencedImages.count))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
 
                     if model.referencedImages.isEmpty {
                         ContentUnavailableView(
-                            "参照画像はありません",
+                            L10n.text("Images.library.emptyState.title"),
                             systemImage: "photo.on.rectangle",
-                            description: Text("画像を追加すると、この記事が参照する画像をここで確認できます。")
+                            description: Text(L10n.text("Images.library.emptyState.subtitle"))
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
@@ -162,7 +162,7 @@ private struct ImageTile: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } else {
-                    Label("ファイルが見つかりません", systemImage: "exclamationmark.triangle.fill")
+                    Label(L10n.text("Images.library.tile.missingFile.title"), systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
@@ -171,26 +171,26 @@ private struct ImageTile: View {
 
             HStack(spacing: 4) {
                 ImageActionButton(
-                    title: "Markdownをコピー",
+                    title: L10n.text("Images.library.tile.copyMarkdown.button"),
                     systemImage: "doc.on.doc",
                     isEnabled: image.exists,
-                    accessibilityLabel: "\(image.fileName)のMarkdownをコピー",
+                    accessibilityLabel: L10n.text("Images.library.tile.copyMarkdown.accessibilityLabel", image.fileName),
                     accessibilityHint: image.exists
-                        ? "画像参照用のMarkdownをクリップボードへコピーします"
-                        : "画像ファイルが見つからないため利用できません"
+                        ? L10n.text("Images.library.tile.copyMarkdown.help")
+                        : L10n.text("Images.library.tile.missingFile.help")
                 ) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(image.markdown, forType: .string)
                 }
 
                 ImageActionButton(
-                    title: "Finderで表示",
+                    title: L10n.text("Images.library.tile.showInFinder.button"),
                     systemImage: "folder",
                     isEnabled: image.exists,
-                    accessibilityLabel: "\(image.fileName)をFinderで表示",
+                    accessibilityLabel: L10n.text("Images.library.tile.showInFinder.accessibilityLabel", image.fileName),
                     accessibilityHint: image.exists
-                        ? "画像ファイルの保存場所をFinderで開きます"
-                        : "画像ファイルが見つからないため利用できません"
+                        ? L10n.text("Images.library.tile.showInFinder.help")
+                        : L10n.text("Images.library.tile.missingFile.help")
                 ) {
                     NSWorkspace.shared.activateFileViewerSelecting([image.fileURL])
                 }
@@ -200,8 +200,8 @@ private struct ImageTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(image.exists
-                            ? "記事画像 \(image.fileName)"
-                            : "欠落している記事画像 \(image.fileName)")
+                            ? L10n.text("Images.library.tile.thumbnail.accessibilityLabel", image.fileName)
+                            : L10n.text("Images.library.tile.thumbnail.missingAccessibilityLabel", image.fileName))
     }
 }
 

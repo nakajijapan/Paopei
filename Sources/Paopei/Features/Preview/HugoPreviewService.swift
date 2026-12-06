@@ -63,7 +63,7 @@ struct HugoContentDateIssue: Equatable, Sendable {
     let dateIssue: FrontMatterDateIssue
 
     var message: String {
-        "\(relativePath): \(dateIssue.lineNumber)行目の `date: \(dateIssue.value)`\n修正: \(dateIssue.message)"
+        L10n.text("Preview.dateIssue.location", relativePath, dateIssue.lineNumber, dateIssue.value, dateIssue.message)
     }
 }
 
@@ -72,7 +72,7 @@ struct HugoContentDateValidationError: LocalizedError {
 
     var errorDescription: String? {
         let details = issues.map(\.message).joined(separator: "\n\n")
-        return "プレビューに含まれる記事の日付が不正です。Hugoは実行していません。\n\n\(details)"
+        return L10n.text("Preview.dateIssue.summary", details)
     }
 }
 
@@ -145,7 +145,7 @@ struct HugoPreviewWorkspace: Sendable {
         let markdown = try BlogRepository.readText(at: issue.fileURL)
         guard let repaired = FrontMatterParser.repairingUnpaddedDate(in: markdown) else {
             throw AppError.invalidPost([
-                "\(issue.relativePath) の date は安全に自動修正できません。\(issue.dateIssue.message)"
+                L10n.text("Preview.dateIssue.error.cannotFix", issue.relativePath, issue.dateIssue.message)
             ])
         }
         try repaired.write(to: issue.fileURL, atomically: true, encoding: .utf8)
@@ -192,7 +192,7 @@ enum HugoPreviewPaths {
         let postPath = postURL.standardizedFileURL.path
         let prefix = contentRoot.hasSuffix("/") ? contentRoot : contentRoot + "/"
         guard postPath.hasPrefix(prefix) else {
-            throw AppError.invalidRepository("選択した記事はHugoリポジトリのcontent内にありません。")
+            throw AppError.invalidRepository(L10n.text("Preview.post.error.outsideContentFolder"))
         }
         return String(postPath.dropFirst(prefix.count))
     }
@@ -207,7 +207,7 @@ enum HugoPreviewPaths {
         guard let row = output.split(whereSeparator: \.isNewline).first(where: { line in
             line.hasPrefix(expectedPath + ",")
         }) else {
-            throw AppError.invalidRepository("Hugoが選択中の記事のURLを生成できませんでした。Front Matterを確認してください。")
+            throw AppError.invalidRepository(L10n.text("Preview.server.error.missingPostURL"))
         }
         let columns = row.split(separator: ",", omittingEmptySubsequences: false)
         guard columns.count >= 4,
@@ -215,7 +215,7 @@ enum HugoPreviewPaths {
               url.scheme == expectedOrigin.scheme,
               url.host == expectedOrigin.host,
               url.port == expectedOrigin.port else {
-            throw AppError.invalidRepository("Hugoが生成したプレビューURLを安全に確認できませんでした。")
+            throw AppError.invalidRepository(L10n.text("Preview.server.error.invalidURL"))
         }
         return url
     }
@@ -558,7 +558,7 @@ final class HugoPreviewController: ObservableObject {
 
     private func serverFailureMessage() -> String {
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Hugo Previewサーバーを起動できませんでした。" : trimmed
+        return trimmed.isEmpty ? L10n.text("Preview.server.error.start") : trimmed
     }
 
     private static func resolvePermalink(
@@ -619,13 +619,13 @@ final class HugoPreviewController: ObservableObject {
         if let path = candidates.first(where: FileManager.default.isExecutableFile(atPath:)) {
             return path
         }
-        throw AppError.invalidRepository("Hugoが見つかりません。Homebrew等でインストールしてください。")
+        throw AppError.invalidRepository(L10n.text("Preview.server.error.hugoNotFound"))
     }
 
     private static func availableLoopbackPort() throws -> UInt16 {
         let descriptor = socket(AF_INET, SOCK_STREAM, 0)
         guard descriptor >= 0 else {
-            throw AppError.invalidRepository("プレビュー用ポートを確保できませんでした。")
+            throw AppError.invalidRepository(L10n.text("Preview.server.error.allocatePort"))
         }
         defer { close(descriptor) }
 
@@ -640,7 +640,7 @@ final class HugoPreviewController: ObservableObject {
             }
         }
         guard bindResult == 0 else {
-            throw AppError.invalidRepository("プレビュー用ポートを確保できませんでした。")
+            throw AppError.invalidRepository(L10n.text("Preview.server.error.allocatePort"))
         }
 
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -650,7 +650,7 @@ final class HugoPreviewController: ObservableObject {
             }
         }
         guard nameResult == 0 else {
-            throw AppError.invalidRepository("プレビュー用ポートを確認できませんでした。")
+            throw AppError.invalidRepository(L10n.text("Preview.server.error.readPort"))
         }
         return UInt16(bigEndian: address.sin_port)
     }

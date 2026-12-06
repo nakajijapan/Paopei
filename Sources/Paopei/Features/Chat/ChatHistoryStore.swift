@@ -67,7 +67,7 @@ final class ChatHistoryStore {
             }
             let empty = sqlite3_column_int(row, 3) == 0
             let title = sqlite3_column_text(row, 2).map { String(cString: $0) }
-            sessions.append(ChatSession(id: id, title: title ?? (empty ? ChatSession.defaultTitle : "保存済みのチャット")))
+            sessions.append(ChatSession(id: id, title: title ?? (empty ? nil : L10n.text("Chat.sessions.saved.title"))))
             if sqlite3_column_int(row, 1) != 0 { savedSelection = id }
             if empty { emptyIDs.append(id) }
         }
@@ -101,8 +101,7 @@ final class ChatHistoryStore {
             }
         }
         sessions[index].messages = messages
-        sessions[index].title = ChatSession.defaultTitle
-        if let first = messages.first(where: { $0.role == .user }) { sessions[index].title = ChatSession.title(from: first.text) }
+        sessions[index].title = messages.first(where: { $0.role == .user }).flatMap { ChatSession.title(from: $0.text) }
         lastReadVersion = try dataVersion()
         return (sessions, selected)
     }
@@ -147,8 +146,9 @@ final class ChatHistoryStore {
     }
 
     private func recordTitle(for message: ChatMessage) throws {
+        guard let title = ChatSession.title(from: message.text) else { return }
         try run("INSERT OR IGNORE INTO message_titles (message, title) VALUES (?, ?)",
-                [.text(message.id.uuidString), .text(ChatSession.title(from: message.text))])
+                [.text(message.id.uuidString), .text(title)])
     }
 
     func removeMessage(_ id: UUID) throws {

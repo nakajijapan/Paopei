@@ -36,47 +36,47 @@ struct ContentView: View {
         )) { review in
             PublishReviewSheet(review: review, cancel: model.cancelPublishReview, confirm: model.confirmPublishReview)
         }
-        .alert("処理できませんでした", isPresented: Binding(
+        .alert(L10n.text("Common.error.alert.title"), isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {
-            Button("閉じる", role: .cancel) { model.errorMessage = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { model.errorMessage = nil }
         } message: {
-            Text(model.errorMessage ?? "不明なエラーです。")
+            Text(model.errorMessage ?? L10n.text("Common.error.unknown"))
         }
         .confirmationDialog(
-            "外部画像を記事に保存しますか？",
+            L10n.text("Images.webImport.confirmation.title"),
             isPresented: Binding(
                 get: { model.pendingRemoteImage != nil },
                 set: { if !$0 { model.cancelRemoteImageImport() } }
             ),
             titleVisibility: .visible
         ) {
-            Button("保存してMarkdownへ挿入") { model.confirmRemoteImageImport() }
-            Button("キャンセル", role: .cancel) { model.cancelRemoteImageImport() }
+            Button(L10n.text("Images.webImport.confirmation.save.button")) { model.confirmRemoteImageImport() }
+            Button(L10n.text("Common.button.cancel"), role: .cancel) { model.cancelRemoteImageImport() }
         } message: {
             if let candidate = model.pendingRemoteImage {
-                Text("画像URL: \(candidate.imageURL.absoluteString)\n出典ページ: \((candidate.sourcePageURL ?? candidate.imageURL).absoluteString)\n\n利用条件・著作権を確認してください。JPEG・PNG・GIF（10MB以下）だけを保存し、出典URLをMarkdownへ追加します。公開・投稿は行いません。")
+                Text(L10n.text("Images.webImport.confirmation.message", candidate.imageURL.absoluteString, (candidate.sourcePageURL ?? candidate.imageURL).absoluteString))
             }
         }
         .confirmationDialog(
-            "この記事をゴミ箱に移動しますか？",
+            L10n.text("Posts.trash.confirmation.title"),
             isPresented: Binding(
                 get: { postPendingDeletion != nil },
                 set: { if !$0 { postPendingDeletion = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("ゴミ箱に移動", role: .destructive) {
+            Button(L10n.text("Posts.trash.button"), role: .destructive) {
                 if let postPendingDeletion {
                     model.movePostToTrash(postPendingDeletion)
                 }
                 postPendingDeletion = nil
             }
-            Button("キャンセル", role: .cancel) { postPendingDeletion = nil }
+            Button(L10n.text("Common.button.cancel"), role: .cancel) { postPendingDeletion = nil }
         } message: {
             if let postPendingDeletion {
-                Text("「\(postPendingDeletion.title)」のMarkdownファイルをゴミ箱へ移動します。参照画像は削除しません。")
+                Text(L10n.text("Posts.trash.confirmation.message", postPendingDeletion.title))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
@@ -100,7 +100,7 @@ struct ContentView: View {
             selection: $selectedDetailPanel,
             content: detailContent
         )
-        .navigationTitle(selectedDetailPanel.rawValue)
+        .navigationTitle(selectedDetailPanel.title)
     }
 
     private var detailContent: AnyView {
@@ -137,7 +137,7 @@ struct ContentView: View {
                                         .buttonStyle(.plain)
                                         .disabled(model.isImportingImages || model.isPublishing)
                                         .contextMenu {
-                                            Button("ゴミ箱に移動", systemImage: "trash", role: .destructive) {
+                                            Button(L10n.text("Posts.trash.button"), systemImage: "trash", role: .destructive) {
                                                 postPendingDeletion = post
                                             }
                                             .disabled(model.isImportingImages || model.isPublishing || model.isGenerating)
@@ -174,9 +174,9 @@ struct ContentView: View {
                 .scrollIndicators(.automatic)
 
                 if model.isLoadingPosts && model.posts.isEmpty {
-                    ProgressView("記事一覧を読み込んでいます…")
+                    ProgressView(L10n.text("Posts.list.status.loading"))
                         .controlSize(.small)
-                        .accessibilityLabel("記事一覧を読み込み中")
+                        .accessibilityLabel(L10n.text("Posts.list.loading.accessibilityLabel"))
                 }
             }
             #if !SWIFT_PACKAGE
@@ -184,41 +184,41 @@ struct ContentView: View {
             #endif
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .navigationTitle("記事")
+        .navigationTitle(L10n.text("Posts.list.header.title"))
     }
 
     private var articleListControls: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(model.filteredPosts.count)件の記事")
+                Text(L10n.text("Posts.list.header.count", model.filteredPosts.count))
                     .font(.headline)
-                    .accessibilityLabel("表示中の記事 \(model.filteredPosts.count)件")
+                    .accessibilityLabel(L10n.text("Posts.list.header.countAccessibilityLabel", model.filteredPosts.count))
                 Spacer()
                 Button { model.showingNewPost = true } label: {
-                    Label("追加", systemImage: "plus")
+                    Label(L10n.text("Posts.list.add.button"), systemImage: "plus")
                         .font(.body.weight(.medium))
                         .frame(minWidth: 74, minHeight: 28)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
                 .disabled(!model.canCreatePost)
-                .help("新規記事を作成")
-                .accessibilityLabel("新規記事を追加")
+                .help(L10n.text("Posts.list.add.help"))
+                .accessibilityLabel(L10n.text("Posts.list.add.accessibilityLabel"))
             }
 
             AccentSegmentedPicker(
                 selection: $model.filter,
-                accessibilityLabel: "記事の表示"
+                accessibilityLabel: L10n.text("Posts.list.filter.accessibilityLabel")
             )
             .frame(height: 36)
 
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("記事を検索", text: $model.searchQuery)
+                TextField(L10n.text("Posts.list.searchField.title"), text: $model.searchQuery)
                     .textFieldStyle(.plain)
                     .focused($isArticleSearchFocused)
-                    .accessibilityLabel("記事を検索")
+                    .accessibilityLabel(L10n.text("Posts.list.searchField.title"))
             }
             .padding(.horizontal, 10)
             .frame(height: 34)
@@ -258,8 +258,8 @@ struct ContentView: View {
                         fontSize: model.markdownEditorFontSize
                     )
                     .disabled(model.isPublishing)
-                    .accessibilityLabel("Markdownエディタ")
-                    .accessibilityHint("画像をペーストすると記事用フォルダへ保存し、選択位置へMarkdownを挿入します")
+                    .accessibilityLabel(L10n.text("Editor.markdown.textArea.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Editor.markdown.textArea.accessibilityHint"))
                 }
                 .frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
@@ -288,9 +288,9 @@ struct ContentView: View {
             }
         } else {
             ContentUnavailableView(
-                "記事を選択してください",
+                L10n.text("Editor.emptyState.title"),
                 systemImage: "doc.text",
-                description: Text("左の一覧から編集する記事を選ぶか、新規記事を作成します。")
+                description: Text(L10n.text("Editor.emptyState.subtitle"))
             )
         }
     }
@@ -308,12 +308,12 @@ struct ContentView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Picker("チャット", selection: Binding(
+                    Picker(L10n.text("Chat.sessions.picker.title"), selection: Binding(
                         get: { model.selectedChatSessionID },
                         set: { if let id = $0 { model.selectChatSession(id) } }
                     )) {
                         ForEach(model.chatSessions) { session in
-                            Text(session.title).tag(Optional(session.id))
+                            Text(session.displayTitle).tag(Optional(session.id))
                         }
                     }
                     .labelsHidden()
@@ -321,10 +321,10 @@ struct ContentView: View {
                     .font(.body)
                     .frame(maxWidth: .infinity, minHeight: 34)
                     .disabled(model.isGenerating)
-                    .accessibilityLabel("この記事のチャットを切り替え")
+                    .accessibilityLabel(L10n.text("Chat.sessions.picker.accessibilityLabel"))
 
                     Button { model.createChatSession() } label: {
-                        Label("新しいチャット", systemImage: "plus.bubble")
+                        Label(L10n.text("Chat.sessions.new.button"), systemImage: "plus.bubble")
                             .labelStyle(.iconOnly)
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: 26, height: 28)
@@ -332,11 +332,11 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .disabled(model.selectedPost == nil || model.isGenerating)
-                    .help("この記事に新しいチャットを作成")
-                    .accessibilityLabel("新しいチャットを作成")
+                    .help(L10n.text("Chat.sessions.new.help"))
+                    .accessibilityLabel(L10n.text("Chat.sessions.new.accessibilityLabel"))
 
                     Button(role: .destructive) { model.deleteSelectedChatSession() } label: {
-                        Label("チャットを削除", systemImage: "trash")
+                        Label(L10n.text("Chat.sessions.delete.button"), systemImage: "trash")
                             .labelStyle(.iconOnly)
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: 26, height: 28)
@@ -344,29 +344,29 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .disabled(model.selectedPost == nil || model.isGenerating)
-                    .help("表示中のチャットを削除")
-                    .accessibilityLabel("表示中のチャットを削除")
+                    .help(L10n.text("Chat.sessions.delete.help"))
+                    .accessibilityLabel(L10n.text("Chat.sessions.delete.help"))
                 }
 
                 AccentSegmentedPicker(
                     selection: $model.chatMode,
-                    accessibilityLabel: "チャットモード"
+                    accessibilityLabel: L10n.text("Chat.composer.modePicker.accessibilityLabel")
                 )
                 .frame(height: 36)
-                .help("相談は回答だけ、記事を編集は確認可能なMarkdown更新案を作ります")
+                .help(L10n.text("Chat.composer.modePicker.help"))
 
                 HStack(spacing: 8) {
-                    Toggle("ネット検索", isOn: Binding(
+                    Toggle(L10n.text("Chat.composer.webSearch.toggle"), isOn: Binding(
                         get: { model.webSearchEnabled },
                         set: { model.setWebSearchEnabled($0) }
                     ))
                     .toggleStyle(.switch)
                     .disabled(model.chatMode != .consultation || model.isGenerating)
-                    .accessibilityHint("有効にした送信だけがOpenRouterのWeb検索を利用します")
+                    .accessibilityHint(L10n.text("Chat.composer.webSearch.accessibilityHint"))
                     Spacer()
                     Text(model.webSearchEnabled && model.chatMode == .consultation
-                         ? "検索は追加料金が発生する場合があります"
-                         : "検索は相談モードで有効にできます")
+                         ? L10n.text("Chat.composer.webSearch.costHelp")
+                         : L10n.text("Chat.composer.webSearch.modeHelp"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -401,7 +401,7 @@ struct ContentView: View {
 
                         if let proposal = model.proposedMarkdown {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("更新案").font(.headline)
+                                Text(L10n.text("Chat.proposal.header.title")).font(.headline)
                                 ScrollView {
                                     Text(proposal)
                                         .font(.caption.monospaced())
@@ -413,13 +413,13 @@ struct ContentView: View {
                                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
 
                                 HStack {
-                                    Button("破棄") { model.discardProposal() }
-                                        .help("この更新案を記事へ反映せず破棄")
+                                    Button(L10n.text("Chat.proposal.discard.button")) { model.discardProposal() }
+                                        .help(L10n.text("Chat.proposal.discard.help"))
                                     Spacer()
-                                    Button("記事に反映") { model.applyProposal() }
+                                    Button(L10n.text("Chat.proposal.apply.button")) { model.applyProposal() }
                                         .buttonStyle(.borderedProminent)
                                         .disabled(model.isPublishing)
-                                        .help("本文が更新案の生成時から変わっていない場合だけMarkdownへ保存して反映")
+                                        .help(L10n.text("Chat.proposal.apply.help"))
                                 }
                             }
                             .padding(10)
@@ -470,7 +470,7 @@ struct ContentView: View {
                     .frame(height: 84)
                     .overlay(alignment: .topLeading) {
                         if model.chatInput.isEmpty {
-                            Text("記事について相談する、または編集内容を入力…")
+                            Text(L10n.text("Chat.composer.messageField.placeholder"))
                                 .font(.body)
                                 .foregroundStyle(Color(nsColor: .placeholderTextColor))
                                 .padding(.horizontal, 5)
@@ -481,8 +481,8 @@ struct ContentView: View {
                     }
                     .padding(6)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel("チャット入力")
-                Text("画像生成は記事の先頭12,000文字と直近の会話を送信し、OpenRouter の利用料金が発生します。")
+                    .accessibilityLabel(L10n.text("Chat.composer.messageField.accessibilityLabel"))
+                Text(L10n.text("Chat.composer.generateImage.notice"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 HStack {
@@ -490,10 +490,10 @@ struct ContentView: View {
                         Button {
                             model.generateChatImage()
                         } label: {
-                            Label("画像を生成", systemImage: "photo.badge.plus")
+                            Label(L10n.text("Chat.composer.generateImage.button"), systemImage: "photo.badge.plus")
                         }
                         .disabled(!model.canSendChat)
-                        .help("入力した依頼、記事の先頭12,000文字、直近の会話を画像生成モデルに送信します。利用料金が発生します")
+                        .help(L10n.text("Chat.composer.generateImage.help"))
                     }
                     Spacer()
                     if model.isGenerating {
@@ -502,8 +502,8 @@ struct ContentView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                            .help("生成中の回答をキャンセル")
-                            .accessibilityLabel("チャット生成を中止")
+                            .help(L10n.text("Chat.composer.stop.help"))
+                            .accessibilityLabel(L10n.text("Chat.composer.stop.accessibilityLabel"))
                     } else {
                         Button { model.sendChat() } label: {
                             Image(systemName: "arrow.up")
@@ -511,7 +511,7 @@ struct ContentView: View {
                             .buttonStyle(.borderedProminent)
                             .keyboardShortcut(.return, modifiers: .command)
                             .help(sendButtonHelp)
-                            .accessibilityLabel("チャットを送信")
+                            .accessibilityLabel(L10n.text("Chat.composer.send.accessibilityLabel"))
                             .disabled(!model.canSendChat)
                     }
                 }
@@ -527,9 +527,9 @@ struct ContentView: View {
     private var sendButtonHelp: String {
         if !model.isChatAvailable { return model.chatAvailability }
         if model.chatMode == .edit, model.chatProposal != nil {
-            return "未反映の更新案を反映または破棄してください"
+            return L10n.text("Chat.composer.send.pendingProposalHelp")
         }
-        return "送信（Command＋Return）"
+        return L10n.text("Chat.composer.send.help")
     }
 
     @ToolbarContentBuilder
@@ -538,30 +538,30 @@ struct ContentView: View {
             Button {
                 model.loadInBackground()
             } label: {
-                Label("再読み込み", systemImage: "arrow.clockwise")
+                Label(L10n.text("Common.button.reload"), systemImage: "arrow.clockwise")
             }
             .labelStyle(.iconOnly)
             .disabled(model.isLoadingPosts)
-            .help("記事一覧を再読み込み")
+            .help(L10n.text("Posts.list.reload.help"))
 
             Button {
                 do { try model.save() } catch { model.present(error) }
             } label: {
-                Label("保存", systemImage: "square.and.arrow.down")
+                Label(L10n.text("Common.button.save"), systemImage: "square.and.arrow.down")
             }
             .labelStyle(.iconOnly)
             .disabled(model.selectedPost == nil || !model.isDirty || model.isPublishing)
-            .help("編集中の記事を保存（Command＋S）")
+            .help(L10n.text("Editor.toolbar.save.help"))
 
             Button {
                 model.selectedSettingsSection = .repository
                 openSettings()
             } label: {
-                Label("リポジトリ設定", systemImage: "gearshape")
+                Label(L10n.text("Editor.toolbar.settings.button"), systemImage: "gearshape")
             }
             .labelStyle(.iconOnly)
-            .help("Hugoリポジトリ設定を開く")
-            .accessibilityLabel("リポジトリ設定を開く")
+            .help(L10n.text("Editor.toolbar.settings.help"))
+            .accessibilityLabel(L10n.text("Editor.toolbar.settings.accessibilityLabel"))
 
             if model.isPublishing {
                 ProgressView()
@@ -570,11 +570,11 @@ struct ContentView: View {
                     .accessibilityLabel(model.statusMessage)
             }
             Button { model.preparePublishReview() } label: {
-                Label("投稿", systemImage: "paperplane.fill")
+                Label(L10n.text("Publishing.toolbar.publish.button"), systemImage: "paperplane.fill")
             }
             .labelStyle(.iconOnly)
             .disabled(model.selectedPost == nil || model.isPublishing || model.isImportingImages)
-            .help("公開先と変更される記事を確認")
+            .help(L10n.text("Publishing.toolbar.publish.help"))
         }
     }
 }
@@ -586,16 +586,16 @@ private struct PublishReviewSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("公開前レビュー")
+            Text(L10n.text("Publishing.review.header.title"))
                 .font(.title2.bold())
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 GridRow {
-                    Text("公開先")
+                    Text(L10n.text("Publishing.review.destination.title"))
                         .foregroundStyle(.secondary)
                     Text("github.com/\(review.profile.outputRepository) · \(review.profile.outputBranch)")
                 }
                 GridRow {
-                    Text("記事の保存先")
+                    Text(L10n.text("Publishing.review.source.title"))
                         .foregroundStyle(.secondary)
                     Text("github.com/\(review.profile.sourceRepository) · \(review.sourceBranch)")
                 }
@@ -604,10 +604,10 @@ private struct PublishReviewSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("変更される記事（\(review.articles.count)件）")
+                    Text(L10n.text("Publishing.review.changedPosts.title", review.articles.count))
                         .font(.headline)
                     if review.articles.isEmpty {
-                        Text("記事の変更はありません。")
+                        Text(L10n.text("Publishing.review.changedPosts.empty"))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(review.articles) { article in
@@ -619,16 +619,16 @@ private struct PublishReviewSheet: View {
                         }
                     }
                     if !review.otherChangedPages.isEmpty {
-                        Text("その他の公開ページの変更")
+                        Text(L10n.text("Publishing.review.otherPages.title"))
                             .font(.headline)
                         ForEach(review.otherChangedPages, id: \.path) { page in
-                            Text(page.isDeleted ? "\(page.path)（削除）" : page.path)
+                            Text(page.isDeleted ? L10n.text("Publishing.review.output.deletedPath", page.path) : page.path)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                         }
                     }
                     if !review.changedFiles.isEmpty {
-                        DisclosureGroup("公開ファイルの差分（\(review.changedFiles.count)件）") {
+                        DisclosureGroup(L10n.text("Publishing.review.changedFiles.title", review.changedFiles.count)) {
                             Text(review.changedFiles.joined(separator: "\n"))
                                 .font(.caption.monospaced())
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,9 +643,9 @@ private struct PublishReviewSheet: View {
 
             HStack {
                 Spacer()
-                Button("キャンセル", role: .cancel, action: cancel)
+                Button(L10n.text("Common.button.cancel"), role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
-                Button("確認して投稿", action: confirm)
+                Button(L10n.text("Publishing.review.confirm.button"), action: confirm)
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -734,12 +734,19 @@ private enum DetailPanel: String, CaseIterable, Identifiable {
     case chat = "チャット"
     case images = "画像管理"
 
+    var title: String {
+        switch self {
+        case .chat: L10n.text("Chat.panel.title")
+        case .images: L10n.text("Images.panel.title")
+        }
+    }
+
     var id: Self { self }
 }
 
 /// Keeps the app's blue selection language consistent on macOS appearances
 /// where the standard segmented picker is rendered in gray.
-private struct AccentSegmentedPicker<Option>: View where Option: CaseIterable & Hashable & RawRepresentable, Option.AllCases: RandomAccessCollection, Option.RawValue == String {
+private struct AccentSegmentedPicker<Option>: View where Option: LocalizedOption, Option.AllCases: RandomAccessCollection {
     @Binding var selection: Option
     let accessibilityLabel: String
 
@@ -751,7 +758,7 @@ private struct AccentSegmentedPicker<Option>: View where Option: CaseIterable & 
                 Button {
                     selection = option
                 } label: {
-                    Text(option.rawValue)
+                    Text(option.title)
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(selection == option ? Color.white : Color.primary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -763,7 +770,7 @@ private struct AccentSegmentedPicker<Option>: View where Option: CaseIterable & 
                         }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(option.rawValue)
+                .accessibilityLabel(option.title)
                 .accessibilityAddTraits(selection == option ? .isSelected : [])
 
                 if index < options.count - 1 {
@@ -917,11 +924,11 @@ private final class NativeDetailPanelSelector: NSView {
         layer?.cornerRadius = 9
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        setAccessibilityLabel("右パネルの表示")
-        setAccessibilityHelp("執筆チャットと画像管理を切り替えます")
+        setAccessibilityLabel(L10n.text("Editor.detailPanel.accessibilityLabel"))
+        setAccessibilityHelp(L10n.text("Editor.detailPanel.accessibilityHint"))
 
         for (index, panel) in DetailPanel.allCases.enumerated() {
-            let button = NSButton(title: panel.rawValue, target: self, action: #selector(selectPanel(_:)))
+            let button = NSButton(title: panel.title, target: self, action: #selector(selectPanel(_:)))
             button.tag = index
             button.bezelStyle = .inline
             button.isBordered = false
@@ -930,7 +937,7 @@ private final class NativeDetailPanelSelector: NSView {
             button.wantsLayer = true
             button.layer?.cornerRadius = 7
             button.layer?.cornerCurve = .continuous
-            button.setAccessibilityLabel(panel.rawValue)
+            button.setAccessibilityLabel(panel.title)
             addSubview(button)
             buttons.append(button)
         }
@@ -967,7 +974,7 @@ private final class NativeDetailPanelSelector: NSView {
             let isSelected = DetailPanel.allCases[index] == selection
             button.contentTintColor = isSelected ? .white : .labelColor
             button.layer?.backgroundColor = isSelected ? NSColor.systemBlue.cgColor : NSColor.clear.cgColor
-            button.setAccessibilityValue(isSelected ? "選択中" : "")
+            button.setAccessibilityValue(isSelected ? L10n.text("Common.accessibility.selected") : "")
         }
     }
 }
@@ -981,7 +988,7 @@ private struct PostYearSectionHeader: View {
             Label(title, systemImage: "calendar")
                 .font(.callout.weight(.semibold))
             Spacer(minLength: 8)
-            Text("\(postCount)件")
+            Text(L10n.text("Posts.list.yearHeader.count", postCount))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
@@ -990,7 +997,7 @@ private struct PostYearSectionHeader: View {
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title)、\(postCount)件")
+        .accessibilityLabel(L10n.text("Posts.list.yearHeader.accessibilityLabel", title, postCount))
     }
 }
 
@@ -1023,7 +1030,7 @@ private struct PostRow: View {
             Circle()
                 .fill(isSelected ? Color.white.opacity(0.9) : (post.isDraft ? .orange : .green))
                 .frame(width: 8, height: 8)
-                .accessibilityLabel(post.isDraft ? "下書き" : "公開済み")
+                .accessibilityLabel(post.isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.status.published"))
         }
         // The card itself is inset by its parent. Keep the thumbnail and
         // publication indicator equally inset within that card.
@@ -1035,9 +1042,9 @@ private struct PostRow: View {
     }
 
     private var accessibilityLabel: String {
-        let state = post.isDraft ? "下書き" : "公開済み"
+        let state = post.isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.status.published")
         let imageCount = post.previewImages.count
-        return "\(post.title)、\(state)、画像\(imageCount)枚"
+        return L10n.text("Posts.list.row.accessibilityLabel", post.title, state, imageCount)
     }
 }
 
@@ -1135,7 +1142,7 @@ private struct DraftBadge: View {
     let isDraft: Bool
 
     var body: some View {
-        Text(isDraft ? "下書き" : "公開")
+        Text(isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.list.badge.public"))
             .font(.caption.weight(.semibold))
             .foregroundStyle(isDraft ? .orange : .green)
             .padding(.horizontal, 8)
@@ -1156,17 +1163,17 @@ private struct ChatGuide: View {
         switch mode {
         case .consultation:
             [
-                ("要約する", "この記事の内容を簡潔に要約します。", "doc.text", "この記事の内容を要点だけに要約してください。"),
-                ("読みやすくする", "文章をより読みやすく、自然な表現に整えます。", "text.alignleft", "この記事を読みやすくするための改善点を提案してください。"),
-                ("見出しを提案", "内容に基づいて、適切な見出し構成を提案します。", "list.bullet.rectangle", "この記事に合う見出し構成を提案してください。"),
-                ("公開前の最終チェックを依頼", "誤字脱字や表現の改善点をチェックします。", "checkmark.seal", "公開前の最終チェックをしてください。誤字、表現、構成の改善点を教えてください。")
+                (L10n.text("Chat.guide.ask.summary.title"), L10n.text("Chat.guide.ask.summary.subtitle"), "doc.text", L10n.text("Chat.guide.ask.summary.prompt")),
+                (L10n.text("Chat.guide.ask.readability.title"), L10n.text("Chat.guide.ask.readability.subtitle"), "text.alignleft", L10n.text("Chat.guide.ask.readability.prompt")),
+                (L10n.text("Chat.guide.headings.title"), L10n.text("Chat.guide.ask.headings.subtitle"), "list.bullet.rectangle", L10n.text("Chat.guide.ask.headings.prompt")),
+                (L10n.text("Chat.guide.ask.review.title"), L10n.text("Chat.guide.ask.review.subtitle"), "checkmark.seal", L10n.text("Chat.guide.ask.review.prompt"))
             ]
         case .edit:
             [
-                ("文章を整える", "自然で読みやすい表現にします。", "text.badge.checkmark", "この記事を自然で読みやすい文章に整える更新案を作ってください。"),
-                ("見出しを提案", "内容に合う構成へ整理します。", "list.bullet.rectangle", "この記事の見出し構成を改善する更新案を作ってください。"),
-                ("導入文を改善", "読者が読み進めやすい導入にします。", "text.quote", "この記事の導入文を改善する更新案を作ってください。"),
-                ("公開前に確認", "公開品質を最終チェックします。", "checkmark.seal", "この記事を公開前に最終チェックし、必要なら更新案を作ってください。")
+                (L10n.text("Chat.guide.edit.polish.title"), L10n.text("Chat.guide.edit.polish.subtitle"), "text.badge.checkmark", L10n.text("Chat.guide.edit.polish.prompt")),
+                (L10n.text("Chat.guide.headings.title"), L10n.text("Chat.guide.edit.headings.subtitle"), "list.bullet.rectangle", L10n.text("Chat.guide.edit.headings.prompt")),
+                (L10n.text("Chat.guide.edit.introduction.title"), L10n.text("Chat.guide.edit.introduction.subtitle"), "text.quote", L10n.text("Chat.guide.edit.introduction.prompt")),
+                (L10n.text("Chat.guide.edit.review.title"), L10n.text("Chat.guide.edit.review.subtitle"), "checkmark.seal", L10n.text("Chat.guide.edit.review.prompt"))
             ]
         }
     }
@@ -1179,11 +1186,11 @@ private struct ChatGuide: View {
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mode == .consultation ? "AIアシスト" : "記事を編集")
+                    Text(mode == .consultation ? L10n.text("Chat.guide.ask.header.title") : L10n.text("Chat.guide.edit.header.title"))
                         .font(.headline)
                     Text(mode == .consultation
-                         ? "やりたいことを選ぶか、気軽に相談してください。"
-                         : "更新案を作成し、確認してから記事へ反映できます。")
+                         ? L10n.text("Chat.guide.ask.header.subtitle")
+                         : L10n.text("Chat.guide.edit.header.subtitle"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -1214,8 +1221,8 @@ private struct ChatGuide: View {
                     .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(action.title)：\(action.detail)")
-                .help("入力欄へ依頼文をセットします")
+                .accessibilityLabel(L10n.text("Chat.guide.suggestion.accessibilityLabel", action.title, action.detail))
+                .help(L10n.text("Chat.guide.suggestion.help"))
             }
         }
         .padding(.vertical, 6)
@@ -1227,9 +1234,9 @@ private struct PersonaSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("チャットの人格設定")
+            Text(L10n.text("Settings.persona.header.title"))
                 .font(.title2.bold())
-            Text("文体、視点、語り口を指定できます。空で保存すると人格設定を使いません。")
+            Text(L10n.text("Settings.persona.header.subtitle"))
                 .foregroundStyle(.secondary)
 
             TextEditor(text: $model.personaDraft)
@@ -1237,26 +1244,26 @@ private struct PersonaSettingsView: View {
                 .frame(minHeight: 220)
                 .padding(6)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel("チャット人格設定")
+                .accessibilityLabel(L10n.text("Settings.persona.textField.accessibilityLabel"))
 
             HStack {
-                Text("\(model.personaDraft.count) / \(PersonaStore.maximumLength)文字")
+                Text(L10n.text("Common.textField.characterCount", model.personaDraft.count, PersonaStore.maximumLength))
                     .foregroundStyle(model.personaDraft.count > PersonaStore.maximumLength ? .red : .secondary)
                 Spacer()
-                Text("秘密情報や認証情報は入力しないでください")
+                Text(L10n.text("Settings.persona.textField.privacyNotice"))
                     .foregroundStyle(.orange)
             }
             .font(.caption)
 
-            Text("人格設定は文体と視点にだけ適用され、事実性や安全規則、出力形式を上書きしません。")
+            Text(L10n.text("Settings.persona.textField.scopeNotice"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             HStack {
-                Button("変更を取り消す") { model.beginEditingPersona() }
-                    .help("保存済みの人格設定へ戻す")
+                Button(L10n.text("Common.button.revertChanges")) { model.beginEditingPersona() }
+                    .help(L10n.text("Settings.persona.revert.help"))
                 Spacer()
-                Button("保存") {
+                Button(L10n.text("Common.button.save")) {
                     do {
                         try model.savePersona()
                     } catch {
@@ -1266,7 +1273,7 @@ private struct PersonaSettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.personaDraft.count > PersonaStore.maximumLength)
-                .help("人格設定をこのMacに保存")
+                .help(L10n.text("Settings.persona.save.help"))
             }
         }
         .padding(24)
@@ -1281,26 +1288,26 @@ struct AppSettingsView: View {
     var body: some View {
         NavigationSplitView {
             List {
-                Section("ワークスペース") {
+                Section(L10n.text("Settings.sidebar.workspace.title")) {
                     SettingsSidebarItem(
-                        title: "リポジトリ",
-                        subtitle: "Hugoソースと公開先",
+                        title: L10n.text("Settings.repository.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.repository.subtitle"),
                         systemImage: "externaldrive",
                         isSelected: model.selectedSettingsSection == .repository
                     ) {
                         model.selectedSettingsSection = .repository
                     }
                     SettingsSidebarItem(
-                        title: "エディタ",
-                        subtitle: "Markdownの表示",
+                        title: L10n.text("Settings.editor.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.editor.subtitle"),
                         systemImage: "textformat.size",
                         isSelected: model.selectedSettingsSection == .editor
                     ) {
                         model.selectedSettingsSection = .editor
                     }
                     SettingsSidebarItem(
-                        title: "記事の作成・編集",
-                        subtitle: "本文テンプレートとAIの指示",
+                        title: L10n.text("Settings.writing.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.writing.subtitle"),
                         systemImage: "text.badge.plus",
                         isSelected: model.selectedSettingsSection == .articlePrompts
                     ) {
@@ -1308,18 +1315,18 @@ struct AppSettingsView: View {
                     }
                 }
 
-                Section("AIアシスタント") {
+                Section(L10n.text("Settings.sidebar.assistantSection.title")) {
                     SettingsSidebarItem(
-                        title: "AIアシスタント",
-                        subtitle: "OpenRouterと検索",
+                        title: L10n.text("Settings.ai.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.ai.subtitle"),
                         systemImage: "sparkles",
                         isSelected: model.selectedSettingsSection == .ai
                     ) {
                         model.selectedSettingsSection = .ai
                     }
                     SettingsSidebarItem(
-                        title: "人格設定",
-                        subtitle: "チャットの文体と視点",
+                        title: L10n.text("Settings.sidebar.persona.title"),
+                        subtitle: L10n.text("Settings.sidebar.persona.subtitle"),
                         systemImage: "person.text.rectangle",
                         isSelected: model.selectedSettingsSection == .persona
                     ) {
@@ -1328,7 +1335,7 @@ struct AppSettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("設定")
+            .navigationTitle(L10n.text("Settings.sidebar.header.title"))
             .frame(minWidth: 210)
         } detail: {
             Group {
@@ -1356,6 +1363,13 @@ private struct ArticlePromptSettingsView: View {
     private enum Field: String, CaseIterable, Identifiable {
         case template = "新規記事の本文"
         case editing = "AIの記事編集"
+
+        var title: String {
+            switch self {
+            case .template: L10n.text("Settings.writing.template.title")
+            case .editing: L10n.text("Settings.writing.instructions.title")
+            }
+        }
 
         var id: Self { self }
         var keyPath: WritableKeyPath<ArticlePromptSettings, String> {
@@ -1389,24 +1403,24 @@ private struct ArticlePromptSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(
-                title: "記事の作成・編集",
-                description: "新規記事の本文と、AIに渡す編集指示をこのMacに保存します。"
+                title: L10n.text("Settings.writing.header.title"),
+                description: L10n.text("Settings.writing.header.subtitle")
             )
 
-            Picker("編集する設定", selection: $selectedField) {
+            Picker(L10n.text("Settings.writing.fieldPicker.title"), selection: $selectedField) {
                 ForEach(Field.allCases) { field in
-                    Text(field.rawValue).tag(field)
+                    Text(field.title).tag(field)
                 }
             }
             .pickerStyle(.segmented)
 
             SettingsCard(
-                title: selectedField.rawValue,
+                title: selectedField.title,
                 systemImage: selectedField == .template ? "doc.badge.plus" : "square.and.pencil"
             ) {
                 Text(selectedField == .template
-                     ? "新規記事を作成するときだけ本文へ挿入します。タイトル・日付・下書き状態などは自動生成します。既存の記事は変更しません。"
-                     : "次に「記事を編集」で送信するときから適用します。Markdown全文の出力、Front Matterの保護、事実性の共通ルールは維持されます。")
+                     ? L10n.text("Settings.writing.template.description")
+                     : L10n.text("Settings.writing.instructions.description"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -1416,38 +1430,38 @@ private struct ArticlePromptSettingsView: View {
                     .padding(6)
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
-                    .accessibilityLabel(selectedField == .template ? "新規記事の本文テンプレート" : "AIの記事編集指示")
+                    .accessibilityLabel(selectedField == .template ? L10n.text("Settings.writing.template.accessibilityLabel") : L10n.text("Settings.writing.instructions.accessibilityLabel"))
 
                 HStack {
-                    Text("\(text.wrappedValue.count) / \(ArticlePromptSettingsStore.maximumLength)文字")
+                    Text(L10n.text("Common.textField.characterCount", text.wrappedValue.count, ArticlePromptSettingsStore.maximumLength))
                         .foregroundStyle(text.wrappedValue.count > ArticlePromptSettingsStore.maximumLength ? .red : .secondary)
                     Spacer()
-                    Text("空欄で保存すると初期値を使います")
+                    Text(L10n.text("Settings.writing.textField.emptyHint"))
                         .foregroundStyle(.secondary)
                 }
                 .font(.caption)
             }
 
-            Text(exceedsLimit ? "各項目を\(ArticlePromptSettingsStore.maximumLength)文字以内にしてください。" : (message ?? "保存するまで変更は適用されません。秘密情報や認証情報は入力しないでください。"))
+            Text(exceedsLimit ? L10n.text("Settings.writing.characterLimit.message", ArticlePromptSettingsStore.maximumLength) : (message ?? L10n.text("Settings.writing.status.unsaved")))
                 .font(.caption)
                 .foregroundStyle(exceedsLimit ? .red : .secondary)
-                .accessibilityLabel(exceedsLimit ? "入力文字数が上限を超えています" : (message ?? "保存するまで変更は適用されません"))
+                .accessibilityLabel(exceedsLimit ? L10n.text("Settings.writing.characterLimit.accessibilityLabel") : (message ?? L10n.text("Settings.writing.status.unsavedAccessibilityLabel")))
 
             HStack {
-                Button("変更を取り消す") {
+                Button(L10n.text("Common.button.revertChanges")) {
                     model.beginEditingArticlePrompts()
-                    message = "保存済みの設定に戻しました"
+                    message = L10n.text("Settings.writing.status.reverted")
                 }
                 .disabled(model.articlePromptDraft == model.articlePromptSettings)
-                Button("初期値に戻す") {
+                Button(L10n.text("Settings.writing.restoreDefault.button")) {
                     text.wrappedValue = ArticlePromptSettings.defaults[keyPath: selectedField.keyPath]
                 }
-                .help("表示中の項目を初期値へ戻します。適用するには保存してください")
+                .help(L10n.text("Settings.writing.restoreDefault.help"))
                 Spacer()
-                Button("保存") {
+                Button(L10n.text("Common.button.save")) {
                     do {
                         try model.saveArticlePrompts()
-                        message = "保存しました。次の新規記事・AI編集から適用します"
+                        message = L10n.text("Settings.writing.save.confirmation")
                     } catch {
                         saveError = error.localizedDescription
                     }
@@ -1460,13 +1474,13 @@ private struct ArticlePromptSettingsView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear { model.beginEditingArticlePrompts() }
-        .alert("記事の設定を保存できませんでした", isPresented: Binding(
+        .alert(L10n.text("Settings.writing.saveError.title"), isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
         )) {
-            Button("閉じる", role: .cancel) { saveError = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { saveError = nil }
         } message: {
-            Text(saveError ?? "設定を確認してください。")
+            Text(saveError ?? L10n.text("Settings.writing.saveError.message"))
         }
     }
 }
@@ -1525,12 +1539,12 @@ struct MarkdownEditorSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsPageHeader(
-                title: "エディタ",
-                description: "Markdownを書くときの表示を、このMac向けに調整します。"
+                title: L10n.text("Settings.editor.header.title"),
+                description: L10n.text("Settings.editor.header.subtitle")
             )
 
-            SettingsCard(title: "文字サイズ", systemImage: "textformat.size") {
-                Picker("文字サイズ", selection: Binding(
+            SettingsCard(title: L10n.text("Settings.editor.fontSize.title"), systemImage: "textformat.size") {
+                Picker(L10n.text("Settings.editor.fontSize.title"), selection: Binding(
                     get: { model.markdownEditorFontSize },
                     set: { model.setMarkdownEditorFontSize($0) }
                 )) {
@@ -1538,10 +1552,10 @@ struct MarkdownEditorSettingsView: View {
                         Text("\(Int(fontSize)) pt").tag(fontSize)
                     }
                 }
-                .accessibilityLabel("Markdownエディタの文字サイズ")
-                .accessibilityHint("選択するとMarkdownエディタの文字サイズをすぐに変更します")
+                .accessibilityLabel(L10n.text("Settings.editor.fontSize.accessibilityLabel"))
+                .accessibilityHint(L10n.text("Settings.editor.fontSize.accessibilityHint"))
 
-                Text("現在の文字サイズ: \(Int(model.markdownEditorFontSize)) pt。変更はこのMacに保存され、次回起動後も適用されます。")
+                Text(L10n.text("Settings.editor.fontSize.description", Int(model.markdownEditorFontSize)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1572,6 +1586,10 @@ struct OpenRouterSettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var apiKey = ""
     @State private var modelID = OpenRouterSettingsStore.defaultModelID
+    @State private var imageModelID = OpenRouterSettingsStore.defaultImageModelID
+    @State private var imageModels: [OpenRouterModel] = []
+    @State private var isLoadingImageModels = false
+    @State private var imageModelsMessage: String?
     @State private var showingDeleteConfirmation = false
     @State private var localErrorMessage: String?
 
@@ -1579,55 +1597,55 @@ struct OpenRouterSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SettingsPageHeader(
-                    title: "AIアシスタント",
-                    description: "OpenRouterへの接続、使用するモデル、相談時の検索を管理します。"
+                    title: L10n.text("Settings.ai.header.title"),
+                    description: L10n.text("Settings.ai.header.subtitle")
                 )
 
-                SettingsCard(title: "接続", systemImage: "key.fill") {
+                SettingsCard(title: L10n.text("Settings.ai.connection.title"), systemImage: "key.fill") {
                 HStack {
-                    Text("APIキー").font(.headline)
+                    Text(L10n.text("Settings.ai.apiKey.title")).font(.headline)
                     Spacer()
                     Label(
-                        model.hasSavedOpenRouterAPIKey ? "保存済み" : "未設定",
+                        model.hasSavedOpenRouterAPIKey ? L10n.text("Settings.ai.apiKey.status.saved") : L10n.text("Settings.ai.apiKey.status.missing"),
                         systemImage: model.hasSavedOpenRouterAPIKey ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
                     .font(.caption)
                     .foregroundStyle(model.hasSavedOpenRouterAPIKey ? .green : .orange)
                 }
                 SecureField(
-                    model.hasSavedOpenRouterAPIKey ? "変更する場合だけ新しいAPIキーを入力" : "OpenRouter APIキー",
+                    model.hasSavedOpenRouterAPIKey ? L10n.text("Settings.ai.apiKey.replacementPlaceholder") : L10n.text("Settings.ai.apiKey.fieldLabel"),
                     text: $apiKey
                 )
                 .textContentType(.password)
-                .accessibilityLabel("OpenRouter APIキー")
-                Text("保存済みのキーは表示しません。空欄のまま保存すると現在のキーを維持します。")
+                .accessibilityLabel(L10n.text("Settings.ai.apiKey.fieldLabel"))
+                Text(L10n.text("Settings.ai.apiKey.fieldDescription"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text("APIキーはmacOS Keychainで暗号化して保存され、このMacのみで、Macのロック解除中に利用できます。")
+                Text(L10n.text("Settings.ai.apiKey.storageDescription"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
 
-                SettingsCard(title: "モデル", systemImage: "cpu") {
-                Text("モデルID").font(.subheadline.weight(.medium))
+                SettingsCard(title: L10n.text("Settings.ai.model.title"), systemImage: "cpu") {
+                Text(L10n.text("Settings.ai.modelField.title")).font(.subheadline.weight(.medium))
                 TextField(OpenRouterSettingsStore.defaultModelID, text: $modelID)
-                    .accessibilityLabel("OpenRouterモデルID")
+                    .accessibilityLabel(L10n.text("Settings.ai.modelField.accessibilityLabel"))
                 HStack {
-                    Button("モデル一覧を取得") { model.fetchOpenRouterModels() }
+                    Button(L10n.text("Settings.ai.fetchModels.button")) { model.fetchOpenRouterModels() }
                         .disabled(
                             !model.hasSavedOpenRouterAPIKey
                                 || model.isFetchingOpenRouterModels
                                 || model.isSavingAISettings
                         )
-                        .help("OpenRouterから利用可能なモデル一覧を取得")
+                        .help(L10n.text("Settings.ai.fetchModels.help"))
                     if model.isFetchingOpenRouterModels {
                         ProgressView().controlSize(.small)
                     }
                 }
                 if !model.openRouterModels.isEmpty {
-                    Picker("取得したモデル", selection: $modelID) {
+                    Picker(L10n.text("Settings.ai.modelPicker.title"), selection: $modelID) {
                         if !model.openRouterModels.contains(where: { $0.id == modelID }) {
-                            Text("手入力: \(modelID)").tag(modelID)
+                            Text(L10n.text("Settings.ai.modelPicker.manualOption", modelID)).tag(modelID)
                         }
                         ForEach(model.openRouterModels) { availableModel in
                             Text("\(availableModel.name) — \(availableModel.id)")
@@ -1635,35 +1653,71 @@ struct OpenRouterSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .accessibilityLabel("取得したOpenRouterモデルから選択")
+                    .accessibilityLabel(L10n.text("Settings.ai.modelPicker.accessibilityLabel"))
                 }
-                Text("空欄の場合は\(OpenRouterSettingsStore.defaultModelName)（\(OpenRouterSettingsStore.defaultModelID)）を使います。モデルIDは常に手入力できます。")
+                Text(L10n.text("Settings.ai.modelField.description", OpenRouterSettingsStore.defaultModelName, OpenRouterSettingsStore.defaultModelID))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if !model.hasSavedOpenRouterAPIKey {
-                    Text("モデル一覧の取得には、先にAPIキーを保存してください。未保存の入力中キーは一覧取得に使いません。")
+                    Text(L10n.text("Settings.ai.fetchModels.missingKeyHint"))
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
                 }
 
-                SettingsCard(title: "検索", systemImage: "globe") {
-                Toggle("相談でネット検索を使う", isOn: Binding(
+                SettingsCard(title: L10n.text("Settings.ai.imageGeneration.title"), systemImage: "photo") {
+                    Picker(L10n.text("Settings.ai.imageGeneration.modelPicker.title"), selection: $imageModelID) {
+                        if !imageModels.contains(where: { $0.id == imageModelID }) {
+                            Text(imageModelID).tag(imageModelID)
+                        }
+                        ForEach(imageModels) { availableModel in
+                            Text(availableModel.name).tag(availableModel.id)
+                        }
+                    }
+                    Button(L10n.text("Settings.ai.imageGeneration.fetchModels.button")) {
+                        isLoadingImageModels = true
+                        imageModelsMessage = nil
+                        Task {
+                            defer { isLoadingImageModels = false }
+                            do {
+                                imageModels = try await model.fetchZDRImageModels()
+                                if imageModels.isEmpty {
+                                    imageModelsMessage = L10n.text("Settings.ai.imageGeneration.modelPicker.empty")
+                                }
+                            } catch {
+                                imageModelsMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .disabled(!model.hasSavedOpenRouterAPIKey || isLoadingImageModels)
+                    if isLoadingImageModels {
+                        ProgressView().controlSize(.small)
+                    }
+                    if let imageModelsMessage {
+                        Text(imageModelsMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(L10n.text("Settings.ai.imageGeneration.description"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                SettingsCard(title: L10n.text("Settings.ai.search.title"), systemImage: "globe") {
+                Toggle(L10n.text("Settings.ai.search.toggle"), isOn: Binding(
                     get: { model.webSearchEnabled },
                     set: { model.setWebSearchEnabled($0) }
                 ))
-                .accessibilityHint("送信時にOpenRouterのWeb検索ツールを使います")
-                Text("有効にした相談だけがOpenRouterのWeb検索を使います。検索結果は出典リンクとしてチャットに表示され、検索回数・結果数に応じて追加料金が発生する場合があります。記事を編集モードでは検索しません。")
+                .accessibilityHint(L10n.text("Settings.ai.search.accessibilityHint"))
+                Text(L10n.text("Settings.ai.search.description"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
-                SettingsCard(title: "外部送信と料金", systemImage: "exclamationmark.shield") {
+                SettingsCard(title: L10n.text("Settings.ai.dataSharing.title"), systemImage: "exclamationmark.shield") {
                     VStack(alignment: .leading, spacing: 5) {
-                    Text("記事本文・直近の会話・人格設定がOpenRouterと、選択したモデルの提供者へ送信されます。")
-                    Text("料金は選択モデルと利用量によって異なります。秘密情報や認証情報を送信しないでください。")
-                    Text("生成を中止しても、リモート側の処理や料金が停止することは保証されません。")
+                    Text(L10n.text("Settings.ai.dataSharing.contentDescription"))
+                    Text(L10n.text("Settings.ai.dataSharing.costDescription"))
+                    Text(L10n.text("Settings.ai.dataSharing.cancelDescription"))
                     }
                     .font(.caption)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1676,7 +1730,7 @@ struct OpenRouterSettingsView: View {
                 }
 
                 HStack {
-                    Button("APIキーを削除", role: .destructive) {
+                    Button(L10n.text("Settings.ai.deleteKey.button"), role: .destructive) {
                         showingDeleteConfirmation = true
                     }
                     .disabled(
@@ -1684,55 +1738,56 @@ struct OpenRouterSettingsView: View {
                             || model.isSavingAISettings
                             || model.isFetchingOpenRouterModels
                     )
-                    .help("Keychainに保存したOpenRouter APIキーを削除")
+                    .help(L10n.text("Settings.ai.deleteKey.help"))
                     Spacer()
-                    Button("保存") {
+                    Button(L10n.text("Common.button.save")) {
                         do {
-                            try model.saveAISettings(apiKey: apiKey, modelID: modelID)
+                            try model.saveAISettings(apiKey: apiKey, modelID: modelID, imageModelID: imageModelID)
                             apiKey = ""
                             modelID = model.openRouterModelID
                             localErrorMessage = nil
                         } catch {
-                            localErrorMessage = "設定を保存できませんでした。Keychainへのアクセスを確認して再試行してください。"
+                            localErrorMessage = L10n.text("Settings.ai.saveError.message")
                         }
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.isSavingAISettings || model.isFetchingOpenRouterModels)
-                    .help("APIキーとモデルIDの設定を保存")
+                    .help(L10n.text("Settings.ai.save.help"))
                 }
             }
             .padding(24)
         }
         .onAppear {
             apiKey = ""
-            modelID = model.openRouterModelID
             model.prepareAISettings()
+            modelID = model.openRouterModelID
+            imageModelID = model.openRouterImageModelID
         }
         .onDisappear { apiKey = "" }
         .confirmationDialog(
-            "保存済みのOpenRouter APIキーを削除しますか？",
+            L10n.text("Settings.ai.deleteKey.confirmation.title"),
             isPresented: $showingDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button("APIキーを削除", role: .destructive) {
+            Button(L10n.text("Settings.ai.deleteKey.button"), role: .destructive) {
                 do {
                     try model.deleteOpenRouterAPIKey()
                     apiKey = ""
                     localErrorMessage = nil
                 } catch {
-                    localErrorMessage = "APIキーを削除できませんでした。Keychainへのアクセスを確認して再試行してください。"
+                    localErrorMessage = L10n.text("Settings.ai.deleteKey.error")
                 }
             }
-            Button("キャンセル", role: .cancel) {}
+            Button(L10n.text("Common.button.cancel"), role: .cancel) {}
         } message: {
-            Text("KeychainからAPIキーを削除します。モデルIDは保持されます。")
+            Text(L10n.text("Settings.ai.deleteKey.confirmation.message"))
         }
-        .alert("OpenRouter設定を更新できませんでした", isPresented: Binding(
+        .alert(L10n.text("Settings.ai.saveError.title"), isPresented: Binding(
             get: { localErrorMessage != nil },
             set: { if !$0 { localErrorMessage = nil } }
         )) {
-            Button("閉じる", role: .cancel) { localErrorMessage = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { localErrorMessage = nil }
         } message: {
             Text(localErrorMessage ?? "")
         }
@@ -1761,21 +1816,21 @@ private struct ChatBubble: View {
     private var content: some View {
         if message.role == .assistant {
             VStack(alignment: .leading, spacing: 10) {
-                ChatMarkdownRenderer(markdown: message.text)
+                ChatMarkdownRenderer(markdown: message.displayText)
                 if let data = message.imageData, let image = NSImage(data: data) {
                     Image(nsImage: image)
                         .resizable()
                         .scaledToFit()
                         .frame(maxWidth: 360, maxHeight: 300)
-                        .accessibilityLabel("生成された画像")
-                    Button("記事に追加") { addImage(data) }
-                        .help("画像を保存し記事の末尾に追加します")
+                        .accessibilityLabel(L10n.text("Chat.message.image.accessibilityLabel"))
+                    Button(L10n.text("Chat.message.image.addToPost.button")) { addImage(data) }
+                        .help(L10n.text("Chat.message.image.addToPost.help"))
                 }
                 HStack {
                     Spacer()
                     Button {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(message.text, forType: .string)
+                        NSPasteboard.general.setString(message.displayText, forType: .string)
                         didCopyResponse = true
 
                         Task {
@@ -1784,19 +1839,19 @@ private struct ChatBubble: View {
                         }
                     } label: {
                         Label(
-                            didCopyResponse ? "コピーしました" : "コピー",
+                            didCopyResponse ? L10n.text("Chat.message.copy.completedTitle") : L10n.text("Common.button.copy"),
                             systemImage: didCopyResponse ? "checkmark" : "doc.on.doc"
                         )
                     }
                     .buttonStyle(.borderless)
-                    .help("回答をクリップボードへコピー")
-                    .accessibilityLabel(didCopyResponse ? "回答をコピーしました" : "回答をコピー")
-                    .accessibilityHint("回答のMarkdownをクリップボードへコピーします")
+                    .help(L10n.text("Chat.message.copy.help"))
+                    .accessibilityLabel(didCopyResponse ? L10n.text("Chat.message.copy.completedAccessibilityLabel") : L10n.text("Chat.message.copy.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Chat.message.copy.accessibilityHint"))
                 }
                 if !message.citations.isEmpty {
                     Divider()
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("検索した出典")
+                        Text(L10n.text("Chat.message.sources.title"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         ForEach(message.citations) { citation in
@@ -1812,14 +1867,14 @@ private struct ChatBubble: View {
             }
         } else if message.role == .user {
             VStack(alignment: .leading, spacing: 8) {
-                Text(message.text)
-                Button("この依頼で画像を生成", action: generateImage)
+                Text(message.displayText)
+                Button(L10n.text("Chat.message.generateImage.button"), action: generateImage)
                     .font(.caption)
                     .disabled(!canGenerateImage)
-                    .help("記事の先頭12,000文字と、この依頼までの会話を送信します。OpenRouter の利用料金が発生します")
+                    .help(L10n.text("Chat.message.generateImage.help"))
             }
         } else {
-            Text(message.text)
+            Text(message.displayText)
         }
     }
 
@@ -1834,7 +1889,7 @@ private struct ChatBubble: View {
 
 private struct ChatGeneratingBubble: View {
     static let scrollID = "chat-generating-bubble"
-    private static let label = "生成しています…"
+    private static let label = L10n.text("Chat.message.generating.title")
 
     var body: some View {
         HStack {
@@ -1862,18 +1917,18 @@ private struct NewPostSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("新規記事").font(.title2.bold())
-            TextField("タイトル", text: $title)
-            TextField("カテゴリー", text: $category)
-            Text("下書きとして .md ファイルを作成します。公開操作は別です。")
+            Text(L10n.text("Posts.new.header.title")).font(.title2.bold())
+            TextField(L10n.text("Posts.new.titleField.title"), text: $title)
+            TextField(L10n.text("Posts.new.categoryField.title"), text: $category)
+            Text(L10n.text("Posts.new.form.description"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("キャンセル") { dismiss() }
+                Button(L10n.text("Common.button.cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .help("新規記事を作成せずに閉じる")
-                Button("作成") {
+                    .help(L10n.text("Posts.new.cancel.help"))
+                Button(L10n.text("Posts.new.create.button")) {
                     model.createPost(
                         title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                         category: category.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1882,7 +1937,7 @@ private struct NewPostSheet: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .help("下書きのMarkdown記事を作成")
+                .help(L10n.text("Posts.new.create.help"))
             }
         }
         .padding(24)
@@ -1896,23 +1951,23 @@ struct RepositorySettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsPageHeader(
-                title: "リポジトリ",
-                description: "記事を読むHugoソースと、公開先として扱うサブモジュールを確認します。"
+                title: L10n.text("Settings.repository.header.title"),
+                description: L10n.text("Settings.repository.header.subtitle")
             )
 
-            SettingsCard(title: "接続先", systemImage: "externaldrive") {
+            SettingsCard(title: L10n.text("Settings.repository.source.title"), systemImage: "externaldrive") {
                 repositoryField(
-                    title: "Hugoソース",
+                    title: L10n.text("Settings.repository.sourcePath.title"),
                     path: model.sourcePath,
                     action: model.chooseSourceFolder
                 )
             }
 
-            SettingsCard(title: "公開された生成物", systemImage: "arrow.up.right.square") {
-                Text("Hugoソース内の public サブモジュール")
+            SettingsCard(title: L10n.text("Settings.repository.output.title"), systemImage: "arrow.up.right.square") {
+                Text(L10n.text("Settings.repository.output.submoduleDescription"))
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
-                Text(model.sourcePath.isEmpty ? "Hugoソースを選択してください" : URL(fileURLWithPath: model.sourcePath).appendingPathComponent("public").path)
+                Text(model.sourcePath.isEmpty ? L10n.text("Settings.repository.sourcePath.placeholder") : URL(fileURLWithPath: model.sourcePath).appendingPathComponent("public").path)
                     .font(.callout.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -1921,7 +1976,7 @@ struct RepositorySettingsView: View {
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
 
-            Text("投稿には .paopei.json の設定が必要です。公開先はHugoソース内のpublicサブモジュールとし、両方のoriginを検証します。")
+            Text(L10n.text("Settings.repository.output.profileDescription"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -1934,16 +1989,16 @@ struct RepositorySettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
             HStack {
-                Text(path.isEmpty ? "Hugoソースを選択してください" : path)
+                Text(path.isEmpty ? L10n.text("Settings.repository.sourcePath.placeholder") : path)
                     .font(.callout.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-                Button("選択…", action: action)
-                    .help("Hugoソースリポジトリのフォルダを選択")
-                    .accessibilityLabel("Hugoソースリポジトリを選択")
+                Button(L10n.text("Settings.repository.choose.button"), action: action)
+                    .help(L10n.text("Settings.repository.choose.help"))
+                    .accessibilityLabel(L10n.text("Settings.repository.choose.accessibilityLabel"))
             }
         }
     }
