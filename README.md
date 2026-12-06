@@ -1,5 +1,7 @@
 # Paopei
 
+<img src="Support/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" alt="Paopei app icon" width="128" height="128">
+
 **Write in Markdown. See the post take shape in your own Hugo theme.** Paopei is a macOS app for drafting, previewing, and publishing posts from the Markdown files in your blog.
 
 [Download for macOS](https://github.com/nakajijapan/Paopei/releases/latest) · [Try the sample blog](#try-the-sample-blog) · [Japanese guide](README.ja.md)
@@ -36,6 +38,10 @@ Open **Repository Settings** and choose your site's root folder under **Hugo Sou
 - **Generate an image** (introduced after v1.2.1). Type a request in **Chat** and click **Generate Image**, or choose **Generate Image from This Request** on an earlier message. Click **Add to Post** beneath the result to save the image and append it to the post. Images left in chat are cleared when the app quits.
 
   The request, the first 12,000 characters of the post, and recent conversation go to the selected image model via OpenRouter and incur usage charges. The default is Gemini 2.5 Flash Image. To change it, open **AI Assistant → Image Generation**, click **Fetch ZDR Models**, select a model, and click **Save**. Image generation uses only endpoints with zero data retention (ZDR).
+
+### Chat history
+
+Reopen an article and use its chat picker to revisit past conversations. Paopei keeps messages, cited links, and generated images for 365 days in `~/Library/Application Support/Paopei/ChatHistory/history.sqlite3` on your Mac. It removes expired messages at launch and during use. The trash button deletes the selected conversation. Unapplied article edits are temporary.
 
 ### Publish from Paopei
 
