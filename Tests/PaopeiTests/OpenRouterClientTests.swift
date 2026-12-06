@@ -21,8 +21,9 @@ final class OpenRouterClientTests: XCTestCase {
         super.tearDown()
     }
 
-    func testImageGenerationUsesImagesAPIAndDecodesPNG() async throws {
+    func testImageGenerationUsesSavedModelAndRequiresZDR() async throws {
         let service = makeService()
+        OpenRouterSettingsStore(defaults: settingsDefaults).saveImageModelID("google/gemini-3.1-flash-image")
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8,
             samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -34,14 +35,42 @@ final class OpenRouterClientTests: XCTestCase {
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fake-openrouter-key")
             let body = try XCTUnwrap(Self.requestBody(request))
-            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
-            XCTAssertEqual(json["model"], "bytedance-seed/seedream-4.5")
-            XCTAssertEqual(json["prompt"], "青い空")
-            XCTAssertEqual(json["response_format"], "b64_json")
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["model"] as? String, "google/gemini-3.1-flash-image")
+            XCTAssertEqual(json["prompt"] as? String, "青い空")
+            XCTAssertEqual(json["response_format"] as? String, "b64_json")
+            XCTAssertEqual((json["provider"] as? [String: Bool])?["zdr"], true)
             return Self.response(request: request, json: "{\"data\":[{\"b64_json\":\"\(png)\"}]}")
         }
         let result = try await service.generateImage(prompt: "青い空")
         XCTAssertEqual(Array(result.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
+    }
+
+    func testImageModelCatalogRequiresTextOnlyGenerationAndAZDREndpoint() async throws {
+        let service = makeService()
+        URLProtocolStub.handler = { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer fake-openrouter-key")
+            switch request.url?.path {
+            case "/api/v1/images/models":
+                return Self.response(request: request, json: """
+                {"data":[
+                  {"id":"a/eligible","name":"Eligible","architecture":{"input_modalities":["text","image"]}},
+                  {"id":"b/no-zdr","name":"No ZDR","architecture":{"input_modalities":["text"]}},
+                  {"id":"c/no-text","name":"No text","architecture":{"input_modalities":["image"]}},
+                  {"id":"d/edit-only","name":"Edit","architecture":{"input_modalities":["text","image"]},"supported_parameters":{"input_references":{"min":1}}}
+                ]}
+                """)
+            case "/api/v1/endpoints/zdr":
+                return Self.response(request: request, json: """
+                {"data":[{"model_id":"a/eligible"},{"model_id":"a/eligible"},{"model_id":"c/no-text"},{"model_id":"d/edit-only"},{"model_id":"e/text-only"}]}
+                """)
+            default:
+                XCTFail("Unexpected request")
+                return Self.response(request: request, json: "{}")
+            }
+        }
+        let models = try await service.fetchZDRImageModels()
+        XCTAssertEqual(models.map(\.id), ["a/eligible"])
     }
 
     func testImageGenerationRejectsInvalidImageData() async throws {

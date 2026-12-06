@@ -1586,6 +1586,10 @@ struct OpenRouterSettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var apiKey = ""
     @State private var modelID = OpenRouterSettingsStore.defaultModelID
+    @State private var imageModelID = OpenRouterSettingsStore.defaultImageModelID
+    @State private var imageModels: [OpenRouterModel] = []
+    @State private var isLoadingImageModels = false
+    @State private var imageModelsMessage: String?
     @State private var showingDeleteConfirmation = false
     @State private var localErrorMessage: String?
 
@@ -1661,6 +1665,42 @@ struct OpenRouterSettingsView: View {
                 }
                 }
 
+                SettingsCard(title: L10n.text("Image Generation"), systemImage: "photo") {
+                    Picker(L10n.text("Image generation model"), selection: $imageModelID) {
+                        if !imageModels.contains(where: { $0.id == imageModelID }) {
+                            Text(imageModelID).tag(imageModelID)
+                        }
+                        ForEach(imageModels) { availableModel in
+                            Text(availableModel.name).tag(availableModel.id)
+                        }
+                    }
+                    Button(L10n.text("Fetch ZDR Models")) {
+                        isLoadingImageModels = true
+                        imageModelsMessage = nil
+                        Task {
+                            defer { isLoadingImageModels = false }
+                            do {
+                                imageModels = try await model.fetchZDRImageModels()
+                                if imageModels.isEmpty {
+                                    imageModelsMessage = L10n.text("No ZDR-compatible image generation models were found.")
+                                }
+                            } catch {
+                                imageModelsMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .disabled(!model.hasSavedOpenRouterAPIKey || isLoadingImageModels)
+                    if isLoadingImageModels {
+                        ProgressView().controlSize(.small)
+                    }
+                    if let imageModelsMessage {
+                        Text(imageModelsMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(L10n.text("Image generation uses only endpoints with zero data retention (ZDR). Select a model, then click Save."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 SettingsCard(title: L10n.text("Search"), systemImage: "globe") {
                 Toggle(L10n.text("Use web search in Ask mode"), isOn: Binding(
                     get: { model.webSearchEnabled },
@@ -1702,7 +1742,7 @@ struct OpenRouterSettingsView: View {
                     Spacer()
                     Button(L10n.text("Save")) {
                         do {
-                            try model.saveAISettings(apiKey: apiKey, modelID: modelID)
+                            try model.saveAISettings(apiKey: apiKey, modelID: modelID, imageModelID: imageModelID)
                             apiKey = ""
                             modelID = model.openRouterModelID
                             localErrorMessage = nil
@@ -1720,8 +1760,9 @@ struct OpenRouterSettingsView: View {
         }
         .onAppear {
             apiKey = ""
-            modelID = model.openRouterModelID
             model.prepareAISettings()
+            modelID = model.openRouterModelID
+            imageModelID = model.openRouterImageModelID
         }
         .onDisappear { apiKey = "" }
         .confirmationDialog(

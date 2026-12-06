@@ -148,6 +148,7 @@
 "Enter a public HTTPS URL. Local networks and file:, data:, and javascript: URLs cannot be opened." = "HTTPSの公開URLを入力してください。file:、data:、javascript:、ローカルネットワークは開けません。";
 "Error" = "エラー";
 "Fetch Models" = "モデル一覧を取得";
+"Fetch ZDR Models" = "ZDR対応モデルを取得";
 "Fetch available models from OpenRouter" = "OpenRouterから利用可能なモデル一覧を取得";
 "File not found" = "ファイルが見つかりません";
 "Filter posts" = "記事の表示";
@@ -171,10 +172,13 @@
 "Hugo did not generate a URL for the selected post. Check its front matter." = "Hugoが選択中の記事のURLを生成できませんでした。Front Matterを確認してください。";
 "Hugo source and publish destination" = "Hugoソースと公開先";
 "Hugo was not found. Install it using Homebrew or another package manager." = "Hugoが見つかりません。Homebrew等でインストールしてください。";
+"Image Generation" = "画像生成";
 "Image URL: %@\nSource page: %@\n\nCheck the terms of use and copyright. Only JPEG, PNG, and GIF images up to 10 MB can be saved. The source URL will be added to the Markdown. The post will not be published." = "画像URL: %@\n出典ページ: %@\n\n利用条件・著作権を確認してください。JPEG・PNG・GIF（10MB以下）だけを保存し、出典URLをMarkdownへ追加します。公開・投稿は行いません。";
 "Image drop area" = "画像のドロップ領域";
 "Image generated." = "画像を生成しました。";
+"Image generation model" = "画像生成モデル";
 "Image generation sends the first 12,000 characters of the post and your recent conversation. OpenRouter charges apply." = "画像生成は記事の先頭12,000文字と直近の会話を送信し、OpenRouter の利用料金が発生します。";
+"Image generation uses only endpoints with zero data retention (ZDR). Select a model, then click Save." = "画像生成はデータ保持ゼロ（ZDR）の接続先だけを使います。選択後に「保存」を押してください。";
 "Image not found: %@" = "画像が見つかりません: %@";
 "Images" = "画像管理";
 "Images from local networks or private addresses cannot be downloaded." = "ローカルネットワーク・プライベートアドレスの画像は取得できません。";
@@ -229,6 +233,7 @@
 "No OpenRouter API key is configured." = "OpenRouter APIキーが設定されていません。";
 "No Post Selected" = "記事が選択されていません";
 "No Referenced Images" = "参照画像はありません";
+"No ZDR-compatible image generation models were found." = "ZDR対応の画像生成モデルが見つかりませんでした。";
 "No models were available from OpenRouter. You can enter a model ID manually." = "OpenRouterから利用可能なモデルを取得できませんでした。モデルIDは手入力できます。";
 "No post is selected." = "記事が選択されていません。";
 "No posts have changed." = "記事の変更はありません。";
