@@ -166,7 +166,7 @@ private final class NativeWorkspaceTabStrip: NSVisualEffectView {
         }
 
         let preview = NativeWorkspaceTabItemView(
-            title: L10n.text("Preview"),
+            title: L10n.text("Preview.tabs.preview.title"),
             systemImage: "safari",
             isSelected: workspace.isPreviewSelected,
             close: nil,
@@ -187,15 +187,15 @@ private final class NativeWorkspaceTabStrip: NSVisualEffectView {
         }
 
         let add = NSButton(
-            image: NSImage(systemSymbolName: "plus", accessibilityDescription: L10n.text("New Tab")) ?? NSImage(),
+            image: NSImage(systemSymbolName: "plus", accessibilityDescription: L10n.text("Browser.tabs.new.button")) ?? NSImage(),
             target: self,
             action: #selector(addBrowserTab)
         )
         add.bezelStyle = .inline
         add.isBordered = false
         add.contentTintColor = .secondaryLabelColor
-        add.toolTip = L10n.text("New Tab (Command–T)")
-        add.setAccessibilityLabel(L10n.text("New Tab"))
+        add.toolTip = L10n.text("Browser.tabs.new.help")
+        add.setAccessibilityLabel(L10n.text("Browser.tabs.new.button"))
         add.setFrameSize(NSSize(width: 32, height: 32))
         stack.addArrangedSubview(add)
     }
@@ -253,20 +253,20 @@ private final class NativeWorkspaceTabItemView: NSView {
         selectButton.contentTintColor = isSelected ? .white : .secondaryLabelColor
         selectButton.target = self
         selectButton.action = #selector(selectTab)
-        selectButton.setAccessibilityLabel(L10n.text("\(title) tab"))
-        selectButton.setAccessibilityHelp(L10n.text("Show this tab"))
+        selectButton.setAccessibilityLabel(L10n.text("Browser.tabs.select.accessibilityLabel", title))
+        selectButton.setAccessibilityHelp(L10n.text("Browser.tabs.select.accessibilityHint"))
         addSubview(selectButton)
 
         if close != nil {
-            closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: L10n.text("Close Tab"))
+            closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: L10n.text("Browser.tabs.close.button"))
             closeButton.imageScaling = .scaleProportionallyDown
             closeButton.bezelStyle = .inline
             closeButton.isBordered = false
             closeButton.contentTintColor = isSelected ? .white : .secondaryLabelColor
             closeButton.target = self
             closeButton.action = #selector(closeTab)
-            closeButton.toolTip = L10n.text("Close \(title) (Command–W)")
-            closeButton.setAccessibilityLabel(L10n.text("Close \(title)"))
+            closeButton.toolTip = L10n.text("Browser.tabs.close.namedHelp", title)
+            closeButton.setAccessibilityLabel(L10n.text("Browser.tabs.close.accessibilityLabel", title))
             addSubview(closeButton)
         }
 
@@ -296,7 +296,7 @@ private final class NativeWorkspaceTabItemView: NSView {
 }
 
 private final class NativeWorkspaceModeHeader: NSVisualEffectView {
-    private let titleLabel = NSTextField(labelWithString: L10n.text("Preview"))
+    private let titleLabel = NSTextField(labelWithString: L10n.text("Preview.tabs.preview.title"))
     private let reloadButton = NSButton()
     private weak var workspace: PreviewWorkspaceStore?
     private weak var previewController: HugoPreviewController?
@@ -308,12 +308,12 @@ private final class NativeWorkspaceModeHeader: NSVisualEffectView {
         state = .active
         titleLabel.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         addSubview(titleLabel)
-        reloadButton.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: L10n.text("Reload preview"))
+        reloadButton.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: L10n.text("Preview.toolbar.reload.button"))
         reloadButton.bezelStyle = .texturedRounded
         reloadButton.target = self
         reloadButton.action = #selector(reloadPreview)
-        reloadButton.toolTip = L10n.text("Reload preview")
-        reloadButton.setAccessibilityLabel(L10n.text("Reload preview"))
+        reloadButton.toolTip = L10n.text("Preview.toolbar.reload.button")
+        reloadButton.setAccessibilityLabel(L10n.text("Preview.toolbar.reload.button"))
         addSubview(reloadButton)
     }
 
@@ -329,7 +329,7 @@ private final class NativeWorkspaceModeHeader: NSVisualEffectView {
         self.workspace = workspace
         self.previewController = previewController
         let isPreview = workspace.isPreviewSelected
-        titleLabel.stringValue = isPreview ? L10n.text("Preview") : L10n.text("Web Browser")
+        titleLabel.stringValue = isPreview ? L10n.text("Preview.tabs.preview.title") : L10n.text("Browser.start.header.title")
         reloadButton.isHidden = !isPreview
     }
 
@@ -414,7 +414,7 @@ struct BrowserTab: Identifiable {
         let title = pageTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !title.isEmpty { return String(title.prefix(24)) }
         if let host = currentURL?.host, !host.isEmpty { return host }
-        return L10n.text("New Tab")
+        return L10n.text("Browser.tabs.untitled.title")
     }
 }
 
@@ -479,7 +479,7 @@ final class BrowserTabStore: ObservableObject {
             return
         case .rejected:
             mutateSelected {
-                $0.errorMessage = L10n.text("Enter a public HTTPS URL. Local networks and file:, data:, and javascript: URLs cannot be opened.")
+                $0.errorMessage = L10n.text("Browser.address.error.invalidAddress")
             }
         }
     }
@@ -583,32 +583,32 @@ struct BrowserPreviewPane: View {
     private var browserHeader: some View {
         HStack(spacing: 6) {
                 Button(action: tabs.goBack) {
-                    Label(L10n.text("Back"), systemImage: "chevron.backward")
+                    Label(L10n.text("Browser.toolbar.back.button"), systemImage: "chevron.backward")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
                 .disabled(tabs.selectedTab?.canGoBack != true)
-                .help(L10n.text("Back"))
+                .help(L10n.text("Browser.toolbar.back.button"))
 
                 Button(action: tabs.goForward) {
-                    Label(L10n.text("Forward"), systemImage: "chevron.forward")
+                    Label(L10n.text("Browser.toolbar.forward.button"), systemImage: "chevron.forward")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
                 .disabled(tabs.selectedTab?.canGoForward != true)
-                .help(L10n.text("Forward"))
+                .help(L10n.text("Browser.toolbar.forward.button"))
 
                 Button(action: tabs.reload) {
-                    Label(L10n.text("Reload"), systemImage: "arrow.clockwise")
+                    Label(L10n.text("Common.button.reload"), systemImage: "arrow.clockwise")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
-                .help(L10n.text("Reload"))
+                .help(L10n.text("Common.button.reload"))
 
-                TextField(L10n.text("URL or search terms"), text: Binding(
+                TextField(L10n.text("Browser.toolbar.addressField.title"), text: Binding(
                     get: { tabs.selectedAddress },
                     set: { tabs.setSelectedAddress($0) }
                 ))
@@ -617,15 +617,15 @@ struct BrowserPreviewPane: View {
                     .font(.callout)
                     .frame(height: 34)
                     .onSubmit { tabs.loadSelectedAddress() }
-                    .accessibilityLabel(L10n.text("URL or search terms"))
-                    .accessibilityHint(L10n.text("Open a public HTTPS URL or search Google for a phrase"))
+                    .accessibilityLabel(L10n.text("Browser.toolbar.addressField.title"))
+                    .accessibilityHint(L10n.text("Browser.toolbar.addressField.accessibilityHint"))
 
-                Button(L10n.text("Go"), action: tabs.loadSelectedAddress)
+                Button(L10n.text("Browser.toolbar.go.button"), action: tabs.loadSelectedAddress)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .frame(minWidth: 60, minHeight: 34)
                     .disabled(tabs.selectedAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .help(L10n.text("Open the URL or search for the terms you entered"))
+                    .help(L10n.text("Browser.toolbar.go.help"))
             }
             .padding(.horizontal, 12)
             .overlay(alignment: .bottom) {
@@ -652,16 +652,16 @@ struct BrowserPreviewPane: View {
 
                 if !tabs.hasLoadedSelectedPage {
                     ContentUnavailableView(
-                        L10n.text("Web Browser"),
+                        L10n.text("Browser.start.header.title"),
                         systemImage: "globe",
-                        description: Text(L10n.text("Enter a URL to open a page. Right-click an image or drop an image URL or file here to review it before saving it to the post."))
+                        description: Text(L10n.text("Browser.start.emptyState.subtitle"))
                     )
                     .allowsHitTesting(false)
                     .padding(.top, 120)
                 }
 
                 if tabs.selectedIsLoading {
-                    ProgressView(L10n.text("Loading…"))
+                    ProgressView(L10n.text("Browser.page.loading.title"))
                         .controlSize(.small)
                         .padding(8)
                         .background(.regularMaterial, in: Capsule())
@@ -671,7 +671,7 @@ struct BrowserPreviewPane: View {
     }
 
     private var browserFooter: some View {
-        Text(L10n.text("Check the terms of use and copyright for external images. After confirmation, JPEG, PNG, and GIF images up to 10 MB can be saved with the source URL in the Markdown."))
+        Text(L10n.text("Browser.images.import.notice"))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -686,7 +686,7 @@ private struct WorkspacePreviewTabButton: View {
 
     var body: some View {
         Button(action: select) {
-            Label(L10n.text("Preview"), systemImage: "safari")
+            Label(L10n.text("Preview.tabs.preview.title"), systemImage: "safari")
                 .lineLimit(1)
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .frame(minWidth: 70, alignment: .leading)
@@ -695,9 +695,9 @@ private struct WorkspacePreviewTabButton: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(isSelected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 6))
-        .help(L10n.text("Show the post preview"))
-        .accessibilityLabel(L10n.text("Preview tab"))
-        .accessibilityHint(L10n.text("Display the post preview"))
+        .help(L10n.text("Preview.tabs.preview.help"))
+        .accessibilityLabel(L10n.text("Preview.tabs.preview.accessibilityLabel"))
+        .accessibilityHint(L10n.text("Preview.tabs.preview.accessibilityHint"))
     }
 }
 
@@ -717,9 +717,9 @@ private struct BrowserTabButton: View {
                     .frame(minWidth: 70, maxWidth: 150, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .help(L10n.text("Show \(tab.displayTitle)"))
-            .accessibilityLabel(L10n.text("Browser tab: \(tab.displayTitle)"))
-            .accessibilityHint(L10n.text("Show this tab"))
+            .help(L10n.text("Browser.tabs.select.help", tab.displayTitle))
+            .accessibilityLabel(L10n.text("Browser.tabs.browserTab.accessibilityLabel", tab.displayTitle))
+            .accessibilityHint(L10n.text("Browser.tabs.select.accessibilityHint"))
 
             if showsCloseShortcut {
                 closeButton
@@ -736,13 +736,13 @@ private struct BrowserTabButton: View {
 
     private var closeButton: some View {
         Button(action: close) {
-            Label(L10n.text("Close Tab"), systemImage: "xmark")
+            Label(L10n.text("Browser.tabs.close.button"), systemImage: "xmark")
                 .labelStyle(.iconOnly)
                 .font(.caption)
         }
         .buttonStyle(.borderless)
-        .help(L10n.text("Close Tab (Command–W)"))
-        .accessibilityLabel(L10n.text("Close \(tab.displayTitle)"))
+        .help(L10n.text("Browser.tabs.close.help"))
+        .accessibilityLabel(L10n.text("Browser.tabs.close.accessibilityLabel", tab.displayTitle))
     }
 }
 
@@ -857,7 +857,7 @@ private struct BrowserWebView: NSViewRepresentable {
             contextImage = (imageURL, pageURL)
             let menu = NSMenu()
             let item = NSMenuItem(
-                title: L10n.text("Save and Insert Image into Post…"),
+                title: L10n.text("Images.webImport.contextMenu.save.button"),
                 action: #selector(requestContextImageImport(_:)),
                 keyEquivalent: ""
             )
@@ -1039,6 +1039,6 @@ private enum BrowserNavigationError: LocalizedError {
     }
 
     var errorDescription: String? {
-        L10n.text("This URL cannot be opened. Only public HTTPS URLs are supported.")
+        L10n.text("Browser.navigation.error.unsupportedURL")
     }
 }

@@ -36,47 +36,47 @@ struct ContentView: View {
         )) { review in
             PublishReviewSheet(review: review, cancel: model.cancelPublishReview, confirm: model.confirmPublishReview)
         }
-        .alert(L10n.text("Couldn’t Complete the Operation"), isPresented: Binding(
+        .alert(L10n.text("Common.error.alert.title"), isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {
-            Button(L10n.text("Close"), role: .cancel) { model.errorMessage = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { model.errorMessage = nil }
         } message: {
-            Text(model.errorMessage ?? L10n.text("An unknown error occurred."))
+            Text(model.errorMessage ?? L10n.text("Common.error.unknown"))
         }
         .confirmationDialog(
-            L10n.text("Save this external image to the post?"),
+            L10n.text("Images.webImport.confirmation.title"),
             isPresented: Binding(
                 get: { model.pendingRemoteImage != nil },
                 set: { if !$0 { model.cancelRemoteImageImport() } }
             ),
             titleVisibility: .visible
         ) {
-            Button(L10n.text("Save and Insert into Markdown")) { model.confirmRemoteImageImport() }
-            Button(L10n.text("Cancel"), role: .cancel) { model.cancelRemoteImageImport() }
+            Button(L10n.text("Images.webImport.confirmation.save.button")) { model.confirmRemoteImageImport() }
+            Button(L10n.text("Common.button.cancel"), role: .cancel) { model.cancelRemoteImageImport() }
         } message: {
             if let candidate = model.pendingRemoteImage {
-                Text(L10n.text("Image URL: \(candidate.imageURL.absoluteString)\nSource page: \((candidate.sourcePageURL ?? candidate.imageURL).absoluteString)\n\nCheck the terms of use and copyright. Only JPEG, PNG, and GIF images up to 10 MB can be saved. The source URL will be added to the Markdown. The post will not be published."))
+                Text(L10n.text("Images.webImport.confirmation.message", candidate.imageURL.absoluteString, (candidate.sourcePageURL ?? candidate.imageURL).absoluteString))
             }
         }
         .confirmationDialog(
-            L10n.text("Move this post to the Trash?"),
+            L10n.text("Posts.trash.confirmation.title"),
             isPresented: Binding(
                 get: { postPendingDeletion != nil },
                 set: { if !$0 { postPendingDeletion = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(L10n.text("Move to Trash"), role: .destructive) {
+            Button(L10n.text("Posts.trash.button"), role: .destructive) {
                 if let postPendingDeletion {
                     model.movePostToTrash(postPendingDeletion)
                 }
                 postPendingDeletion = nil
             }
-            Button(L10n.text("Cancel"), role: .cancel) { postPendingDeletion = nil }
+            Button(L10n.text("Common.button.cancel"), role: .cancel) { postPendingDeletion = nil }
         } message: {
             if let postPendingDeletion {
-                Text(L10n.text("The Markdown file for “\(postPendingDeletion.title)” will move to the Trash. Referenced images will be kept."))
+                Text(L10n.text("Posts.trash.confirmation.message", postPendingDeletion.title))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
@@ -137,7 +137,7 @@ struct ContentView: View {
                                         .buttonStyle(.plain)
                                         .disabled(model.isImportingImages || model.isPublishing)
                                         .contextMenu {
-                                            Button(L10n.text("Move to Trash"), systemImage: "trash", role: .destructive) {
+                                            Button(L10n.text("Posts.trash.button"), systemImage: "trash", role: .destructive) {
                                                 postPendingDeletion = post
                                             }
                                             .disabled(model.isImportingImages || model.isPublishing || model.isGenerating)
@@ -174,9 +174,9 @@ struct ContentView: View {
                 .scrollIndicators(.automatic)
 
                 if model.isLoadingPosts && model.posts.isEmpty {
-                    ProgressView(L10n.text("Loading posts…"))
+                    ProgressView(L10n.text("Posts.list.status.loading"))
                         .controlSize(.small)
-                        .accessibilityLabel(L10n.text("Loading the post list"))
+                        .accessibilityLabel(L10n.text("Posts.list.loading.accessibilityLabel"))
                 }
             }
             #if !SWIFT_PACKAGE
@@ -184,41 +184,41 @@ struct ContentView: View {
             #endif
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .navigationTitle(L10n.text("Posts"))
+        .navigationTitle(L10n.text("Posts.list.header.title"))
     }
 
     private var articleListControls: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(L10n.text("Posts: \(model.filteredPosts.count)"))
+                Text(L10n.text("Posts.list.header.count", model.filteredPosts.count))
                     .font(.headline)
-                    .accessibilityLabel(L10n.text("Visible posts: \(model.filteredPosts.count)"))
+                    .accessibilityLabel(L10n.text("Posts.list.header.countAccessibilityLabel", model.filteredPosts.count))
                 Spacer()
                 Button { model.showingNewPost = true } label: {
-                    Label(L10n.text("Add"), systemImage: "plus")
+                    Label(L10n.text("Posts.list.add.button"), systemImage: "plus")
                         .font(.body.weight(.medium))
                         .frame(minWidth: 74, minHeight: 28)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
                 .disabled(!model.canCreatePost)
-                .help(L10n.text("Create a new post"))
-                .accessibilityLabel(L10n.text("Add a new post"))
+                .help(L10n.text("Posts.list.add.help"))
+                .accessibilityLabel(L10n.text("Posts.list.add.accessibilityLabel"))
             }
 
             AccentSegmentedPicker(
                 selection: $model.filter,
-                accessibilityLabel: L10n.text("Filter posts")
+                accessibilityLabel: L10n.text("Posts.list.filter.accessibilityLabel")
             )
             .frame(height: 36)
 
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField(L10n.text("Search posts"), text: $model.searchQuery)
+                TextField(L10n.text("Posts.list.searchField.title"), text: $model.searchQuery)
                     .textFieldStyle(.plain)
                     .focused($isArticleSearchFocused)
-                    .accessibilityLabel(L10n.text("Search posts"))
+                    .accessibilityLabel(L10n.text("Posts.list.searchField.title"))
             }
             .padding(.horizontal, 10)
             .frame(height: 34)
@@ -258,8 +258,8 @@ struct ContentView: View {
                         fontSize: model.markdownEditorFontSize
                     )
                     .disabled(model.isPublishing)
-                    .accessibilityLabel(L10n.text("Markdown editor"))
-                    .accessibilityHint(L10n.text("Pasting an image saves it to the post’s image folder and inserts Markdown at the selection"))
+                    .accessibilityLabel(L10n.text("Editor.markdown.textArea.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Editor.markdown.textArea.accessibilityHint"))
                 }
                 .frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
@@ -288,9 +288,9 @@ struct ContentView: View {
             }
         } else {
             ContentUnavailableView(
-                L10n.text("Select a Post"),
+                L10n.text("Editor.emptyState.title"),
                 systemImage: "doc.text",
-                description: Text(L10n.text("Select a post from the list to edit it, or create a new one."))
+                description: Text(L10n.text("Editor.emptyState.subtitle"))
             )
         }
     }
@@ -308,7 +308,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Picker(L10n.text("Chat"), selection: Binding(
+                    Picker(L10n.text("Chat.sessions.picker.title"), selection: Binding(
                         get: { model.selectedChatSessionID },
                         set: { if let id = $0 { model.selectChatSession(id) } }
                     )) {
@@ -321,10 +321,10 @@ struct ContentView: View {
                     .font(.body)
                     .frame(maxWidth: .infinity, minHeight: 34)
                     .disabled(model.isGenerating)
-                    .accessibilityLabel(L10n.text("Switch chats for this post"))
+                    .accessibilityLabel(L10n.text("Chat.sessions.picker.accessibilityLabel"))
 
                     Button { model.createChatSession() } label: {
-                        Label(L10n.text("New Chat"), systemImage: "plus.bubble")
+                        Label(L10n.text("Chat.sessions.new.button"), systemImage: "plus.bubble")
                             .labelStyle(.iconOnly)
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: 26, height: 28)
@@ -332,11 +332,11 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .disabled(model.selectedPost == nil || model.isGenerating)
-                    .help(L10n.text("Create another chat for this post"))
-                    .accessibilityLabel(L10n.text("Create a new chat"))
+                    .help(L10n.text("Chat.sessions.new.help"))
+                    .accessibilityLabel(L10n.text("Chat.sessions.new.accessibilityLabel"))
 
                     Button(role: .destructive) { model.deleteSelectedChatSession() } label: {
-                        Label(L10n.text("Delete Chat"), systemImage: "trash")
+                        Label(L10n.text("Chat.sessions.delete.button"), systemImage: "trash")
                             .labelStyle(.iconOnly)
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: 26, height: 28)
@@ -344,29 +344,29 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .disabled(model.selectedPost == nil || model.isGenerating)
-                    .help(L10n.text("Delete the current chat"))
-                    .accessibilityLabel(L10n.text("Delete the current chat"))
+                    .help(L10n.text("Chat.sessions.delete.help"))
+                    .accessibilityLabel(L10n.text("Chat.sessions.delete.help"))
                 }
 
                 AccentSegmentedPicker(
                     selection: $model.chatMode,
-                    accessibilityLabel: L10n.text("Chat mode")
+                    accessibilityLabel: L10n.text("Chat.composer.modePicker.accessibilityLabel")
                 )
                 .frame(height: 36)
-                .help(L10n.text("Ask a question for an answer, or choose Edit Post for suggested Markdown changes you can review"))
+                .help(L10n.text("Chat.composer.modePicker.help"))
 
                 HStack(spacing: 8) {
-                    Toggle(L10n.text("Web Search"), isOn: Binding(
+                    Toggle(L10n.text("Chat.composer.webSearch.toggle"), isOn: Binding(
                         get: { model.webSearchEnabled },
                         set: { model.setWebSearchEnabled($0) }
                     ))
                     .toggleStyle(.switch)
                     .disabled(model.chatMode != .consultation || model.isGenerating)
-                    .accessibilityHint(L10n.text("Only messages sent with this option enabled use OpenRouter web search"))
+                    .accessibilityHint(L10n.text("Chat.composer.webSearch.accessibilityHint"))
                     Spacer()
                     Text(model.webSearchEnabled && model.chatMode == .consultation
-                         ? L10n.text("Web search may incur additional charges")
-                         : L10n.text("Web search is available in Ask mode"))
+                         ? L10n.text("Chat.composer.webSearch.costHelp")
+                         : L10n.text("Chat.composer.webSearch.modeHelp"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -401,7 +401,7 @@ struct ContentView: View {
 
                         if let proposal = model.proposedMarkdown {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(L10n.text("Suggested Changes")).font(.headline)
+                                Text(L10n.text("Chat.proposal.header.title")).font(.headline)
                                 ScrollView {
                                     Text(proposal)
                                         .font(.caption.monospaced())
@@ -413,13 +413,13 @@ struct ContentView: View {
                                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
 
                                 HStack {
-                                    Button(L10n.text("Discard")) { model.discardProposal() }
-                                        .help(L10n.text("Discard these changes without applying them to the post"))
+                                    Button(L10n.text("Chat.proposal.discard.button")) { model.discardProposal() }
+                                        .help(L10n.text("Chat.proposal.discard.help"))
                                     Spacer()
-                                    Button(L10n.text("Apply to Post")) { model.applyProposal() }
+                                    Button(L10n.text("Chat.proposal.apply.button")) { model.applyProposal() }
                                         .buttonStyle(.borderedProminent)
                                         .disabled(model.isPublishing)
-                                        .help(L10n.text("Save and apply the changes only if the post has not changed since they were suggested"))
+                                        .help(L10n.text("Chat.proposal.apply.help"))
                                 }
                             }
                             .padding(10)
@@ -470,7 +470,7 @@ struct ContentView: View {
                     .frame(height: 84)
                     .overlay(alignment: .topLeading) {
                         if model.chatInput.isEmpty {
-                            Text(L10n.text("Ask about this post or describe an edit…"))
+                            Text(L10n.text("Chat.composer.messageField.placeholder"))
                                 .font(.body)
                                 .foregroundStyle(Color(nsColor: .placeholderTextColor))
                                 .padding(.horizontal, 5)
@@ -481,8 +481,8 @@ struct ContentView: View {
                     }
                     .padding(6)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel(L10n.text("Chat input"))
-                Text(L10n.text("Image generation sends the first 12,000 characters of the post and your recent conversation. OpenRouter charges apply."))
+                    .accessibilityLabel(L10n.text("Chat.composer.messageField.accessibilityLabel"))
+                Text(L10n.text("Chat.composer.generateImage.notice"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 HStack {
@@ -490,10 +490,10 @@ struct ContentView: View {
                         Button {
                             model.generateChatImage()
                         } label: {
-                            Label(L10n.text("Generate Image"), systemImage: "photo.badge.plus")
+                            Label(L10n.text("Chat.composer.generateImage.button"), systemImage: "photo.badge.plus")
                         }
                         .disabled(!model.canSendChat)
-                        .help(L10n.text("Send your request, the first 12,000 characters of the post, and the recent conversation to the image model. Charges apply"))
+                        .help(L10n.text("Chat.composer.generateImage.help"))
                     }
                     Spacer()
                     if model.isGenerating {
@@ -502,8 +502,8 @@ struct ContentView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                            .help(L10n.text("Cancel the response being generated"))
-                            .accessibilityLabel(L10n.text("Stop generating the response"))
+                            .help(L10n.text("Chat.composer.stop.help"))
+                            .accessibilityLabel(L10n.text("Chat.composer.stop.accessibilityLabel"))
                     } else {
                         Button { model.sendChat() } label: {
                             Image(systemName: "arrow.up")
@@ -511,7 +511,7 @@ struct ContentView: View {
                             .buttonStyle(.borderedProminent)
                             .keyboardShortcut(.return, modifiers: .command)
                             .help(sendButtonHelp)
-                            .accessibilityLabel(L10n.text("Send message"))
+                            .accessibilityLabel(L10n.text("Chat.composer.send.accessibilityLabel"))
                             .disabled(!model.canSendChat)
                     }
                 }
@@ -527,9 +527,9 @@ struct ContentView: View {
     private var sendButtonHelp: String {
         if !model.isChatAvailable { return model.chatAvailability }
         if model.chatMode == .edit, model.chatProposal != nil {
-            return L10n.text("Apply or discard the pending changes first")
+            return L10n.text("Chat.composer.send.pendingProposalHelp")
         }
-        return L10n.text("Send (Command–Return)")
+        return L10n.text("Chat.composer.send.help")
     }
 
     @ToolbarContentBuilder
@@ -538,30 +538,30 @@ struct ContentView: View {
             Button {
                 model.loadInBackground()
             } label: {
-                Label(L10n.text("Reload"), systemImage: "arrow.clockwise")
+                Label(L10n.text("Common.button.reload"), systemImage: "arrow.clockwise")
             }
             .labelStyle(.iconOnly)
             .disabled(model.isLoadingPosts)
-            .help(L10n.text("Reload the post list"))
+            .help(L10n.text("Posts.list.reload.help"))
 
             Button {
                 do { try model.save() } catch { model.present(error) }
             } label: {
-                Label(L10n.text("Save"), systemImage: "square.and.arrow.down")
+                Label(L10n.text("Common.button.save"), systemImage: "square.and.arrow.down")
             }
             .labelStyle(.iconOnly)
             .disabled(model.selectedPost == nil || !model.isDirty || model.isPublishing)
-            .help(L10n.text("Save the current post (Command–S)"))
+            .help(L10n.text("Editor.toolbar.save.help"))
 
             Button {
                 model.selectedSettingsSection = .repository
                 openSettings()
             } label: {
-                Label(L10n.text("Repository Settings"), systemImage: "gearshape")
+                Label(L10n.text("Editor.toolbar.settings.button"), systemImage: "gearshape")
             }
             .labelStyle(.iconOnly)
-            .help(L10n.text("Open Hugo repository settings"))
-            .accessibilityLabel(L10n.text("Open repository settings"))
+            .help(L10n.text("Editor.toolbar.settings.help"))
+            .accessibilityLabel(L10n.text("Editor.toolbar.settings.accessibilityLabel"))
 
             if model.isPublishing {
                 ProgressView()
@@ -570,11 +570,11 @@ struct ContentView: View {
                     .accessibilityLabel(model.statusMessage)
             }
             Button { model.preparePublishReview() } label: {
-                Label(L10n.text("Publish"), systemImage: "paperplane.fill")
+                Label(L10n.text("Publishing.toolbar.publish.button"), systemImage: "paperplane.fill")
             }
             .labelStyle(.iconOnly)
             .disabled(model.selectedPost == nil || model.isPublishing || model.isImportingImages)
-            .help(L10n.text("Review the destination and the posts that will change"))
+            .help(L10n.text("Publishing.toolbar.publish.help"))
         }
     }
 }
@@ -586,16 +586,16 @@ private struct PublishReviewSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.text("Review Before Publishing"))
+            Text(L10n.text("Publishing.review.header.title"))
                 .font(.title2.bold())
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 GridRow {
-                    Text(L10n.text("Publish Destination"))
+                    Text(L10n.text("Publishing.review.destination.title"))
                         .foregroundStyle(.secondary)
                     Text("github.com/\(review.profile.outputRepository) · \(review.profile.outputBranch)")
                 }
                 GridRow {
-                    Text(L10n.text("Source Repository"))
+                    Text(L10n.text("Publishing.review.source.title"))
                         .foregroundStyle(.secondary)
                     Text("github.com/\(review.profile.sourceRepository) · \(review.sourceBranch)")
                 }
@@ -604,10 +604,10 @@ private struct PublishReviewSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(L10n.text("Changed Posts (\(review.articles.count))"))
+                    Text(L10n.text("Publishing.review.changedPosts.title", review.articles.count))
                         .font(.headline)
                     if review.articles.isEmpty {
-                        Text(L10n.text("No posts have changed."))
+                        Text(L10n.text("Publishing.review.changedPosts.empty"))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(review.articles) { article in
@@ -619,16 +619,16 @@ private struct PublishReviewSheet: View {
                         }
                     }
                     if !review.otherChangedPages.isEmpty {
-                        Text(L10n.text("Other Published Page Changes"))
+                        Text(L10n.text("Publishing.review.otherPages.title"))
                             .font(.headline)
                         ForEach(review.otherChangedPages, id: \.path) { page in
-                            Text(page.isDeleted ? L10n.text("\(page.path) (deleted)") : page.path)
+                            Text(page.isDeleted ? L10n.text("Publishing.review.output.deletedPath", page.path) : page.path)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                         }
                     }
                     if !review.changedFiles.isEmpty {
-                        DisclosureGroup(L10n.text("Changed Output Files (\(review.changedFiles.count))")) {
+                        DisclosureGroup(L10n.text("Publishing.review.changedFiles.title", review.changedFiles.count)) {
                             Text(review.changedFiles.joined(separator: "\n"))
                                 .font(.caption.monospaced())
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,9 +643,9 @@ private struct PublishReviewSheet: View {
 
             HStack {
                 Spacer()
-                Button(L10n.text("Cancel"), role: .cancel, action: cancel)
+                Button(L10n.text("Common.button.cancel"), role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
-                Button(L10n.text("Confirm and Publish"), action: confirm)
+                Button(L10n.text("Publishing.review.confirm.button"), action: confirm)
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -736,8 +736,8 @@ private enum DetailPanel: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .chat: L10n.text("Chat")
-        case .images: L10n.text("Images")
+        case .chat: L10n.text("Chat.panel.title")
+        case .images: L10n.text("Images.panel.title")
         }
     }
 
@@ -924,8 +924,8 @@ private final class NativeDetailPanelSelector: NSView {
         layer?.cornerRadius = 9
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        setAccessibilityLabel(L10n.text("Right panel"))
-        setAccessibilityHelp(L10n.text("Switch between the writing chat and image management"))
+        setAccessibilityLabel(L10n.text("Editor.detailPanel.accessibilityLabel"))
+        setAccessibilityHelp(L10n.text("Editor.detailPanel.accessibilityHint"))
 
         for (index, panel) in DetailPanel.allCases.enumerated() {
             let button = NSButton(title: panel.title, target: self, action: #selector(selectPanel(_:)))
@@ -974,7 +974,7 @@ private final class NativeDetailPanelSelector: NSView {
             let isSelected = DetailPanel.allCases[index] == selection
             button.contentTintColor = isSelected ? .white : .labelColor
             button.layer?.backgroundColor = isSelected ? NSColor.systemBlue.cgColor : NSColor.clear.cgColor
-            button.setAccessibilityValue(isSelected ? L10n.text("Selected") : "")
+            button.setAccessibilityValue(isSelected ? L10n.text("Common.accessibility.selected") : "")
         }
     }
 }
@@ -988,7 +988,7 @@ private struct PostYearSectionHeader: View {
             Label(title, systemImage: "calendar")
                 .font(.callout.weight(.semibold))
             Spacer(minLength: 8)
-            Text(L10n.text("Total: \(postCount)"))
+            Text(L10n.text("Posts.list.yearHeader.count", postCount))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
@@ -997,7 +997,7 @@ private struct PostYearSectionHeader: View {
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.text("\(title), posts: \(postCount)"))
+        .accessibilityLabel(L10n.text("Posts.list.yearHeader.accessibilityLabel", title, postCount))
     }
 }
 
@@ -1030,7 +1030,7 @@ private struct PostRow: View {
             Circle()
                 .fill(isSelected ? Color.white.opacity(0.9) : (post.isDraft ? .orange : .green))
                 .frame(width: 8, height: 8)
-                .accessibilityLabel(post.isDraft ? L10n.text("Draft") : L10n.text("Published"))
+                .accessibilityLabel(post.isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.status.published"))
         }
         // The card itself is inset by its parent. Keep the thumbnail and
         // publication indicator equally inset within that card.
@@ -1042,9 +1042,9 @@ private struct PostRow: View {
     }
 
     private var accessibilityLabel: String {
-        let state = post.isDraft ? L10n.text("Draft") : L10n.text("Published")
+        let state = post.isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.status.published")
         let imageCount = post.previewImages.count
-        return L10n.text("\(post.title), \(state), images: \(imageCount)")
+        return L10n.text("Posts.list.row.accessibilityLabel", post.title, state, imageCount)
     }
 }
 
@@ -1142,7 +1142,7 @@ private struct DraftBadge: View {
     let isDraft: Bool
 
     var body: some View {
-        Text(isDraft ? L10n.text("Draft") : L10n.text("Public"))
+        Text(isDraft ? L10n.text("Posts.status.draft") : L10n.text("Posts.list.badge.public"))
             .font(.caption.weight(.semibold))
             .foregroundStyle(isDraft ? .orange : .green)
             .padding(.horizontal, 8)
@@ -1163,17 +1163,17 @@ private struct ChatGuide: View {
         switch mode {
         case .consultation:
             [
-                (L10n.text("Summarize"), L10n.text("Summarize the main points of this post."), "doc.text", L10n.text("Please summarize the main points of this post.")),
-                (L10n.text("Improve readability"), L10n.text("Make the writing clear and natural."), "text.alignleft", L10n.text("Suggest ways to make this post easier to read.")),
-                (L10n.text("Suggest headings"), L10n.text("Suggest a heading structure based on the content."), "list.bullet.rectangle", L10n.text("Suggest a heading structure that fits this post.")),
-                (L10n.text("Review before publishing"), L10n.text("Check spelling and suggest clearer wording."), "checkmark.seal", L10n.text("Give this post a final review. Suggest improvements to spelling, wording, and structure."))
+                (L10n.text("Chat.guide.ask.summary.title"), L10n.text("Chat.guide.ask.summary.subtitle"), "doc.text", L10n.text("Chat.guide.ask.summary.prompt")),
+                (L10n.text("Chat.guide.ask.readability.title"), L10n.text("Chat.guide.ask.readability.subtitle"), "text.alignleft", L10n.text("Chat.guide.ask.readability.prompt")),
+                (L10n.text("Chat.guide.headings.title"), L10n.text("Chat.guide.ask.headings.subtitle"), "list.bullet.rectangle", L10n.text("Chat.guide.ask.headings.prompt")),
+                (L10n.text("Chat.guide.ask.review.title"), L10n.text("Chat.guide.ask.review.subtitle"), "checkmark.seal", L10n.text("Chat.guide.ask.review.prompt"))
             ]
         case .edit:
             [
-                (L10n.text("Polish the writing"), L10n.text("Make the text sound natural and easy to read."), "text.badge.checkmark", L10n.text("Suggest an edit that makes this post sound natural and easy to read.")),
-                (L10n.text("Suggest headings"), L10n.text("Organize the post around its main points."), "list.bullet.rectangle", L10n.text("Suggest an edit that improves the heading structure of this post.")),
-                (L10n.text("Improve the introduction"), L10n.text("Write an introduction that invites readers to continue."), "text.quote", L10n.text("Suggest an edit that improves the introduction to this post.")),
-                (L10n.text("Check for publication"), L10n.text("Review the post for publication."), "checkmark.seal", L10n.text("Give this post a final review and suggest edits if needed."))
+                (L10n.text("Chat.guide.edit.polish.title"), L10n.text("Chat.guide.edit.polish.subtitle"), "text.badge.checkmark", L10n.text("Chat.guide.edit.polish.prompt")),
+                (L10n.text("Chat.guide.headings.title"), L10n.text("Chat.guide.edit.headings.subtitle"), "list.bullet.rectangle", L10n.text("Chat.guide.edit.headings.prompt")),
+                (L10n.text("Chat.guide.edit.introduction.title"), L10n.text("Chat.guide.edit.introduction.subtitle"), "text.quote", L10n.text("Chat.guide.edit.introduction.prompt")),
+                (L10n.text("Chat.guide.edit.review.title"), L10n.text("Chat.guide.edit.review.subtitle"), "checkmark.seal", L10n.text("Chat.guide.edit.review.prompt"))
             ]
         }
     }
@@ -1186,11 +1186,11 @@ private struct ChatGuide: View {
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mode == .consultation ? L10n.text("Writing Assistant") : L10n.text("Edit Post"))
+                    Text(mode == .consultation ? L10n.text("Chat.guide.ask.header.title") : L10n.text("Chat.guide.edit.header.title"))
                         .font(.headline)
                     Text(mode == .consultation
-                         ? L10n.text("Choose a suggestion or ask a question about your post.")
-                         : L10n.text("Review suggested changes before applying them to your post."))
+                         ? L10n.text("Chat.guide.ask.header.subtitle")
+                         : L10n.text("Chat.guide.edit.header.subtitle"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -1221,8 +1221,8 @@ private struct ChatGuide: View {
                     .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L10n.text("\(action.title): \(action.detail)"))
-                .help(L10n.text("Insert this request into the message field"))
+                .accessibilityLabel(L10n.text("Chat.guide.suggestion.accessibilityLabel", action.title, action.detail))
+                .help(L10n.text("Chat.guide.suggestion.help"))
             }
         }
         .padding(.vertical, 6)
@@ -1234,9 +1234,9 @@ private struct PersonaSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.text("Chat Persona"))
+            Text(L10n.text("Settings.persona.header.title"))
                 .font(.title2.bold())
-            Text(L10n.text("Set the style, perspective, and tone. Save an empty field to turn the persona off."))
+            Text(L10n.text("Settings.persona.header.subtitle"))
                 .foregroundStyle(.secondary)
 
             TextEditor(text: $model.personaDraft)
@@ -1244,26 +1244,26 @@ private struct PersonaSettingsView: View {
                 .frame(minHeight: 220)
                 .padding(6)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(L10n.text("Chat persona settings"))
+                .accessibilityLabel(L10n.text("Settings.persona.textField.accessibilityLabel"))
 
             HStack {
-                Text(L10n.text("\(model.personaDraft.count) / \(PersonaStore.maximumLength) characters"))
+                Text(L10n.text("Common.textField.characterCount", model.personaDraft.count, PersonaStore.maximumLength))
                     .foregroundStyle(model.personaDraft.count > PersonaStore.maximumLength ? .red : .secondary)
                 Spacer()
-                Text(L10n.text("Do not enter secrets or credentials"))
+                Text(L10n.text("Settings.persona.textField.privacyNotice"))
                     .foregroundStyle(.orange)
             }
             .font(.caption)
 
-            Text(L10n.text("The persona affects style and perspective only. It cannot override accuracy, safety rules, or the output format."))
+            Text(L10n.text("Settings.persona.textField.scopeNotice"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             HStack {
-                Button(L10n.text("Revert Changes")) { model.beginEditingPersona() }
-                    .help(L10n.text("Restore the saved persona"))
+                Button(L10n.text("Common.button.revertChanges")) { model.beginEditingPersona() }
+                    .help(L10n.text("Settings.persona.revert.help"))
                 Spacer()
-                Button(L10n.text("Save")) {
+                Button(L10n.text("Common.button.save")) {
                     do {
                         try model.savePersona()
                     } catch {
@@ -1273,7 +1273,7 @@ private struct PersonaSettingsView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.personaDraft.count > PersonaStore.maximumLength)
-                .help(L10n.text("Save the persona on this Mac"))
+                .help(L10n.text("Settings.persona.save.help"))
             }
         }
         .padding(24)
@@ -1288,26 +1288,26 @@ struct AppSettingsView: View {
     var body: some View {
         NavigationSplitView {
             List {
-                Section(L10n.text("Workspace")) {
+                Section(L10n.text("Settings.sidebar.workspace.title")) {
                     SettingsSidebarItem(
-                        title: L10n.text("Repository"),
-                        subtitle: L10n.text("Hugo source and publish destination"),
+                        title: L10n.text("Settings.repository.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.repository.subtitle"),
                         systemImage: "externaldrive",
                         isSelected: model.selectedSettingsSection == .repository
                     ) {
                         model.selectedSettingsSection = .repository
                     }
                     SettingsSidebarItem(
-                        title: L10n.text("Editor"),
-                        subtitle: L10n.text("Markdown appearance"),
+                        title: L10n.text("Settings.editor.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.editor.subtitle"),
                         systemImage: "textformat.size",
                         isSelected: model.selectedSettingsSection == .editor
                     ) {
                         model.selectedSettingsSection = .editor
                     }
                     SettingsSidebarItem(
-                        title: L10n.text("Writing and Editing"),
-                        subtitle: L10n.text("Post template and AI instructions"),
+                        title: L10n.text("Settings.writing.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.writing.subtitle"),
                         systemImage: "text.badge.plus",
                         isSelected: model.selectedSettingsSection == .articlePrompts
                     ) {
@@ -1315,18 +1315,18 @@ struct AppSettingsView: View {
                     }
                 }
 
-                Section(L10n.text("AI Assistant")) {
+                Section(L10n.text("Settings.sidebar.assistantSection.title")) {
                     SettingsSidebarItem(
-                        title: L10n.text("AI Assistant"),
-                        subtitle: L10n.text("OpenRouter and web search"),
+                        title: L10n.text("Settings.ai.header.title"),
+                        subtitle: L10n.text("Settings.sidebar.ai.subtitle"),
                         systemImage: "sparkles",
                         isSelected: model.selectedSettingsSection == .ai
                     ) {
                         model.selectedSettingsSection = .ai
                     }
                     SettingsSidebarItem(
-                        title: L10n.text("Persona"),
-                        subtitle: L10n.text("Chat style and perspective"),
+                        title: L10n.text("Settings.sidebar.persona.title"),
+                        subtitle: L10n.text("Settings.sidebar.persona.subtitle"),
                         systemImage: "person.text.rectangle",
                         isSelected: model.selectedSettingsSection == .persona
                     ) {
@@ -1335,7 +1335,7 @@ struct AppSettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle(L10n.text("Settings"))
+            .navigationTitle(L10n.text("Settings.sidebar.header.title"))
             .frame(minWidth: 210)
         } detail: {
             Group {
@@ -1366,8 +1366,8 @@ private struct ArticlePromptSettingsView: View {
 
         var title: String {
             switch self {
-            case .template: L10n.text("New Post Body")
-            case .editing: L10n.text("AI Post Editing")
+            case .template: L10n.text("Settings.writing.template.title")
+            case .editing: L10n.text("Settings.writing.instructions.title")
             }
         }
 
@@ -1403,11 +1403,11 @@ private struct ArticlePromptSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(
-                title: L10n.text("Writing and Editing"),
-                description: L10n.text("Save the body template for new posts and the AI editing instructions on this Mac.")
+                title: L10n.text("Settings.writing.header.title"),
+                description: L10n.text("Settings.writing.header.subtitle")
             )
 
-            Picker(L10n.text("Setting to edit"), selection: $selectedField) {
+            Picker(L10n.text("Settings.writing.fieldPicker.title"), selection: $selectedField) {
                 ForEach(Field.allCases) { field in
                     Text(field.title).tag(field)
                 }
@@ -1419,8 +1419,8 @@ private struct ArticlePromptSettingsView: View {
                 systemImage: selectedField == .template ? "doc.badge.plus" : "square.and.pencil"
             ) {
                 Text(selectedField == .template
-                     ? L10n.text("This template is inserted only when creating a post. The title, date, and draft status are generated automatically. Existing posts stay as they are.")
-                     : L10n.text("Applies to your next Edit Post request. Rules for returning the full Markdown, preserving front matter, and sticking to the facts still apply."))
+                     ? L10n.text("Settings.writing.template.description")
+                     : L10n.text("Settings.writing.instructions.description"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -1430,38 +1430,38 @@ private struct ArticlePromptSettingsView: View {
                     .padding(6)
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
-                    .accessibilityLabel(selectedField == .template ? L10n.text("New post body template") : L10n.text("AI editing instructions"))
+                    .accessibilityLabel(selectedField == .template ? L10n.text("Settings.writing.template.accessibilityLabel") : L10n.text("Settings.writing.instructions.accessibilityLabel"))
 
                 HStack {
-                    Text(L10n.text("\(text.wrappedValue.count) / \(ArticlePromptSettingsStore.maximumLength) characters"))
+                    Text(L10n.text("Common.textField.characterCount", text.wrappedValue.count, ArticlePromptSettingsStore.maximumLength))
                         .foregroundStyle(text.wrappedValue.count > ArticlePromptSettingsStore.maximumLength ? .red : .secondary)
                     Spacer()
-                    Text(L10n.text("Save an empty field to use its default"))
+                    Text(L10n.text("Settings.writing.textField.emptyHint"))
                         .foregroundStyle(.secondary)
                 }
                 .font(.caption)
             }
 
-            Text(exceedsLimit ? L10n.text("Keep each field within \(ArticlePromptSettingsStore.maximumLength) characters.") : (message ?? L10n.text("Save to apply your changes. Do not enter secrets or credentials.")))
+            Text(exceedsLimit ? L10n.text("Settings.writing.characterLimit.message", ArticlePromptSettingsStore.maximumLength) : (message ?? L10n.text("Settings.writing.status.unsaved")))
                 .font(.caption)
                 .foregroundStyle(exceedsLimit ? .red : .secondary)
-                .accessibilityLabel(exceedsLimit ? L10n.text("Character limit exceeded") : (message ?? L10n.text("Save to apply your changes")))
+                .accessibilityLabel(exceedsLimit ? L10n.text("Settings.writing.characterLimit.accessibilityLabel") : (message ?? L10n.text("Settings.writing.status.unsavedAccessibilityLabel")))
 
             HStack {
-                Button(L10n.text("Revert Changes")) {
+                Button(L10n.text("Common.button.revertChanges")) {
                     model.beginEditingArticlePrompts()
-                    message = L10n.text("Restored the saved settings")
+                    message = L10n.text("Settings.writing.status.reverted")
                 }
                 .disabled(model.articlePromptDraft == model.articlePromptSettings)
-                Button(L10n.text("Restore Default")) {
+                Button(L10n.text("Settings.writing.restoreDefault.button")) {
                     text.wrappedValue = ArticlePromptSettings.defaults[keyPath: selectedField.keyPath]
                 }
-                .help(L10n.text("Restore the current field’s default. Save to apply it"))
+                .help(L10n.text("Settings.writing.restoreDefault.help"))
                 Spacer()
-                Button(L10n.text("Save")) {
+                Button(L10n.text("Common.button.save")) {
                     do {
                         try model.saveArticlePrompts()
-                        message = L10n.text("Saved. Changes apply to new posts and future AI edits")
+                        message = L10n.text("Settings.writing.save.confirmation")
                     } catch {
                         saveError = error.localizedDescription
                     }
@@ -1474,13 +1474,13 @@ private struct ArticlePromptSettingsView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear { model.beginEditingArticlePrompts() }
-        .alert(L10n.text("Couldn’t Save Post Settings"), isPresented: Binding(
+        .alert(L10n.text("Settings.writing.saveError.title"), isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
         )) {
-            Button(L10n.text("Close"), role: .cancel) { saveError = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { saveError = nil }
         } message: {
-            Text(saveError ?? L10n.text("Check your settings."))
+            Text(saveError ?? L10n.text("Settings.writing.saveError.message"))
         }
     }
 }
@@ -1539,12 +1539,12 @@ struct MarkdownEditorSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsPageHeader(
-                title: L10n.text("Editor"),
-                description: L10n.text("Adjust the appearance of the Markdown editor on this Mac.")
+                title: L10n.text("Settings.editor.header.title"),
+                description: L10n.text("Settings.editor.header.subtitle")
             )
 
-            SettingsCard(title: L10n.text("Font Size"), systemImage: "textformat.size") {
-                Picker(L10n.text("Font Size"), selection: Binding(
+            SettingsCard(title: L10n.text("Settings.editor.fontSize.title"), systemImage: "textformat.size") {
+                Picker(L10n.text("Settings.editor.fontSize.title"), selection: Binding(
                     get: { model.markdownEditorFontSize },
                     set: { model.setMarkdownEditorFontSize($0) }
                 )) {
@@ -1552,10 +1552,10 @@ struct MarkdownEditorSettingsView: View {
                         Text("\(Int(fontSize)) pt").tag(fontSize)
                     }
                 }
-                .accessibilityLabel(L10n.text("Markdown editor font size"))
-                .accessibilityHint(L10n.text("Select a size to update the Markdown editor immediately"))
+                .accessibilityLabel(L10n.text("Settings.editor.fontSize.accessibilityLabel"))
+                .accessibilityHint(L10n.text("Settings.editor.fontSize.accessibilityHint"))
 
-                Text(L10n.text("Current size: \(Int(model.markdownEditorFontSize)) pt. Changes take effect immediately and are saved on this Mac."))
+                Text(L10n.text("Settings.editor.fontSize.description", Int(model.markdownEditorFontSize)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -1597,55 +1597,55 @@ struct OpenRouterSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SettingsPageHeader(
-                    title: L10n.text("AI Assistant"),
-                    description: L10n.text("Manage your OpenRouter connection, model, and web search for questions.")
+                    title: L10n.text("Settings.ai.header.title"),
+                    description: L10n.text("Settings.ai.header.subtitle")
                 )
 
-                SettingsCard(title: L10n.text("Connection"), systemImage: "key.fill") {
+                SettingsCard(title: L10n.text("Settings.ai.connection.title"), systemImage: "key.fill") {
                 HStack {
-                    Text(L10n.text("API Key")).font(.headline)
+                    Text(L10n.text("Settings.ai.apiKey.title")).font(.headline)
                     Spacer()
                     Label(
-                        model.hasSavedOpenRouterAPIKey ? L10n.text("Saved key") : L10n.text("Not set"),
+                        model.hasSavedOpenRouterAPIKey ? L10n.text("Settings.ai.apiKey.status.saved") : L10n.text("Settings.ai.apiKey.status.missing"),
                         systemImage: model.hasSavedOpenRouterAPIKey ? "checkmark.circle.fill" : "exclamationmark.circle"
                     )
                     .font(.caption)
                     .foregroundStyle(model.hasSavedOpenRouterAPIKey ? .green : .orange)
                 }
                 SecureField(
-                    model.hasSavedOpenRouterAPIKey ? L10n.text("Enter a new API key to replace the saved key") : L10n.text("OpenRouter API key"),
+                    model.hasSavedOpenRouterAPIKey ? L10n.text("Settings.ai.apiKey.replacementPlaceholder") : L10n.text("Settings.ai.apiKey.fieldLabel"),
                     text: $apiKey
                 )
                 .textContentType(.password)
-                .accessibilityLabel(L10n.text("OpenRouter API key"))
-                Text(L10n.text("The saved key is hidden. Leave the field empty to keep it."))
+                .accessibilityLabel(L10n.text("Settings.ai.apiKey.fieldLabel"))
+                Text(L10n.text("Settings.ai.apiKey.fieldDescription"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(L10n.text("The API key is encrypted in macOS Keychain and is available only on this Mac while it is unlocked."))
+                Text(L10n.text("Settings.ai.apiKey.storageDescription"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
 
-                SettingsCard(title: L10n.text("Model"), systemImage: "cpu") {
-                Text(L10n.text("Model ID")).font(.subheadline.weight(.medium))
+                SettingsCard(title: L10n.text("Settings.ai.model.title"), systemImage: "cpu") {
+                Text(L10n.text("Settings.ai.modelField.title")).font(.subheadline.weight(.medium))
                 TextField(OpenRouterSettingsStore.defaultModelID, text: $modelID)
-                    .accessibilityLabel(L10n.text("OpenRouter model ID"))
+                    .accessibilityLabel(L10n.text("Settings.ai.modelField.accessibilityLabel"))
                 HStack {
-                    Button(L10n.text("Fetch Models")) { model.fetchOpenRouterModels() }
+                    Button(L10n.text("Settings.ai.fetchModels.button")) { model.fetchOpenRouterModels() }
                         .disabled(
                             !model.hasSavedOpenRouterAPIKey
                                 || model.isFetchingOpenRouterModels
                                 || model.isSavingAISettings
                         )
-                        .help(L10n.text("Fetch available models from OpenRouter"))
+                        .help(L10n.text("Settings.ai.fetchModels.help"))
                     if model.isFetchingOpenRouterModels {
                         ProgressView().controlSize(.small)
                     }
                 }
                 if !model.openRouterModels.isEmpty {
-                    Picker(L10n.text("Available models"), selection: $modelID) {
+                    Picker(L10n.text("Settings.ai.modelPicker.title"), selection: $modelID) {
                         if !model.openRouterModels.contains(where: { $0.id == modelID }) {
-                            Text(L10n.text("Manually entered: \(modelID)")).tag(modelID)
+                            Text(L10n.text("Settings.ai.modelPicker.manualOption", modelID)).tag(modelID)
                         }
                         ForEach(model.openRouterModels) { availableModel in
                             Text("\(availableModel.name) — \(availableModel.id)")
@@ -1653,20 +1653,20 @@ struct OpenRouterSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .accessibilityLabel(L10n.text("Choose from the available OpenRouter models"))
+                    .accessibilityLabel(L10n.text("Settings.ai.modelPicker.accessibilityLabel"))
                 }
-                Text(L10n.text("Leave blank to use \(OpenRouterSettingsStore.defaultModelName) (\(OpenRouterSettingsStore.defaultModelID)). You can always enter a model ID manually."))
+                Text(L10n.text("Settings.ai.modelField.description", OpenRouterSettingsStore.defaultModelName, OpenRouterSettingsStore.defaultModelID))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if !model.hasSavedOpenRouterAPIKey {
-                    Text(L10n.text("Save the API key before fetching models. Unsaved keys are not used to fetch the list."))
+                    Text(L10n.text("Settings.ai.fetchModels.missingKeyHint"))
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
                 }
 
-                SettingsCard(title: L10n.text("Image Generation"), systemImage: "photo") {
-                    Picker(L10n.text("Image generation model"), selection: $imageModelID) {
+                SettingsCard(title: L10n.text("Settings.ai.imageGeneration.title"), systemImage: "photo") {
+                    Picker(L10n.text("Settings.ai.imageGeneration.modelPicker.title"), selection: $imageModelID) {
                         if !imageModels.contains(where: { $0.id == imageModelID }) {
                             Text(imageModelID).tag(imageModelID)
                         }
@@ -1674,7 +1674,7 @@ struct OpenRouterSettingsView: View {
                             Text(availableModel.name).tag(availableModel.id)
                         }
                     }
-                    Button(L10n.text("Fetch ZDR Models")) {
+                    Button(L10n.text("Settings.ai.imageGeneration.fetchModels.button")) {
                         isLoadingImageModels = true
                         imageModelsMessage = nil
                         Task {
@@ -1682,7 +1682,7 @@ struct OpenRouterSettingsView: View {
                             do {
                                 imageModels = try await model.fetchZDRImageModels()
                                 if imageModels.isEmpty {
-                                    imageModelsMessage = L10n.text("No ZDR-compatible image generation models were found.")
+                                    imageModelsMessage = L10n.text("Settings.ai.imageGeneration.modelPicker.empty")
                                 }
                             } catch {
                                 imageModelsMessage = error.localizedDescription
@@ -1696,28 +1696,28 @@ struct OpenRouterSettingsView: View {
                     if let imageModelsMessage {
                         Text(imageModelsMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text(L10n.text("Image generation uses only endpoints with zero data retention (ZDR). Select a model, then click Save."))
+                    Text(L10n.text("Settings.ai.imageGeneration.description"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                SettingsCard(title: L10n.text("Search"), systemImage: "globe") {
-                Toggle(L10n.text("Use web search in Ask mode"), isOn: Binding(
+                SettingsCard(title: L10n.text("Settings.ai.search.title"), systemImage: "globe") {
+                Toggle(L10n.text("Settings.ai.search.toggle"), isOn: Binding(
                     get: { model.webSearchEnabled },
                     set: { model.setWebSearchEnabled($0) }
                 ))
-                .accessibilityHint(L10n.text("Use OpenRouter’s web search tool when sending a question"))
-                Text(L10n.text("Web search applies only to questions sent with it enabled. Sources appear as links in the chat. Additional charges may apply based on the searches and results. Edit Post does not use web search."))
+                .accessibilityHint(L10n.text("Settings.ai.search.accessibilityHint"))
+                Text(L10n.text("Settings.ai.search.description"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
-                SettingsCard(title: L10n.text("Data Sharing and Charges"), systemImage: "exclamationmark.shield") {
+                SettingsCard(title: L10n.text("Settings.ai.dataSharing.title"), systemImage: "exclamationmark.shield") {
                     VStack(alignment: .leading, spacing: 5) {
-                    Text(L10n.text("The post, recent conversation, and persona are sent to OpenRouter and the selected model provider."))
-                    Text(L10n.text("Charges depend on the model and usage. Do not send secrets or credentials."))
-                    Text(L10n.text("Stopping generation may not stop processing or charges at the provider."))
+                    Text(L10n.text("Settings.ai.dataSharing.contentDescription"))
+                    Text(L10n.text("Settings.ai.dataSharing.costDescription"))
+                    Text(L10n.text("Settings.ai.dataSharing.cancelDescription"))
                     }
                     .font(.caption)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1730,7 +1730,7 @@ struct OpenRouterSettingsView: View {
                 }
 
                 HStack {
-                    Button(L10n.text("Delete API Key"), role: .destructive) {
+                    Button(L10n.text("Settings.ai.deleteKey.button"), role: .destructive) {
                         showingDeleteConfirmation = true
                     }
                     .disabled(
@@ -1738,22 +1738,22 @@ struct OpenRouterSettingsView: View {
                             || model.isSavingAISettings
                             || model.isFetchingOpenRouterModels
                     )
-                    .help(L10n.text("Delete the OpenRouter API key saved in Keychain"))
+                    .help(L10n.text("Settings.ai.deleteKey.help"))
                     Spacer()
-                    Button(L10n.text("Save")) {
+                    Button(L10n.text("Common.button.save")) {
                         do {
                             try model.saveAISettings(apiKey: apiKey, modelID: modelID, imageModelID: imageModelID)
                             apiKey = ""
                             modelID = model.openRouterModelID
                             localErrorMessage = nil
                         } catch {
-                            localErrorMessage = L10n.text("Could not save the settings. Check Keychain access and try again.")
+                            localErrorMessage = L10n.text("Settings.ai.saveError.message")
                         }
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.isSavingAISettings || model.isFetchingOpenRouterModels)
-                    .help(L10n.text("Save the API key and model ID settings"))
+                    .help(L10n.text("Settings.ai.save.help"))
                 }
             }
             .padding(24)
@@ -1766,28 +1766,28 @@ struct OpenRouterSettingsView: View {
         }
         .onDisappear { apiKey = "" }
         .confirmationDialog(
-            L10n.text("Delete the saved OpenRouter API key?"),
+            L10n.text("Settings.ai.deleteKey.confirmation.title"),
             isPresented: $showingDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button(L10n.text("Delete API Key"), role: .destructive) {
+            Button(L10n.text("Settings.ai.deleteKey.button"), role: .destructive) {
                 do {
                     try model.deleteOpenRouterAPIKey()
                     apiKey = ""
                     localErrorMessage = nil
                 } catch {
-                    localErrorMessage = L10n.text("Could not delete the API key. Check Keychain access and try again.")
+                    localErrorMessage = L10n.text("Settings.ai.deleteKey.error")
                 }
             }
-            Button(L10n.text("Cancel"), role: .cancel) {}
+            Button(L10n.text("Common.button.cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.text("The API key will be deleted from Keychain. The model ID will be kept."))
+            Text(L10n.text("Settings.ai.deleteKey.confirmation.message"))
         }
-        .alert(L10n.text("Couldn’t Update OpenRouter Settings"), isPresented: Binding(
+        .alert(L10n.text("Settings.ai.saveError.title"), isPresented: Binding(
             get: { localErrorMessage != nil },
             set: { if !$0 { localErrorMessage = nil } }
         )) {
-            Button(L10n.text("Close"), role: .cancel) { localErrorMessage = nil }
+            Button(L10n.text("Common.button.close"), role: .cancel) { localErrorMessage = nil }
         } message: {
             Text(localErrorMessage ?? "")
         }
@@ -1822,9 +1822,9 @@ private struct ChatBubble: View {
                         .resizable()
                         .scaledToFit()
                         .frame(maxWidth: 360, maxHeight: 300)
-                        .accessibilityLabel(L10n.text("Generated image"))
-                    Button(L10n.text("Add to Post")) { addImage(data) }
-                        .help(L10n.text("Save the image and append it to the post"))
+                        .accessibilityLabel(L10n.text("Chat.message.image.accessibilityLabel"))
+                    Button(L10n.text("Chat.message.image.addToPost.button")) { addImage(data) }
+                        .help(L10n.text("Chat.message.image.addToPost.help"))
                 }
                 HStack {
                     Spacer()
@@ -1839,19 +1839,19 @@ private struct ChatBubble: View {
                         }
                     } label: {
                         Label(
-                            didCopyResponse ? L10n.text("Copied") : L10n.text("Copy"),
+                            didCopyResponse ? L10n.text("Chat.message.copy.completedTitle") : L10n.text("Common.button.copy"),
                             systemImage: didCopyResponse ? "checkmark" : "doc.on.doc"
                         )
                     }
                     .buttonStyle(.borderless)
-                    .help(L10n.text("Copy the response to the clipboard"))
-                    .accessibilityLabel(didCopyResponse ? L10n.text("Response copied") : L10n.text("Copy response"))
-                    .accessibilityHint(L10n.text("Copy the response as Markdown to the clipboard"))
+                    .help(L10n.text("Chat.message.copy.help"))
+                    .accessibilityLabel(didCopyResponse ? L10n.text("Chat.message.copy.completedAccessibilityLabel") : L10n.text("Chat.message.copy.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Chat.message.copy.accessibilityHint"))
                 }
                 if !message.citations.isEmpty {
                     Divider()
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(L10n.text("Search Sources"))
+                        Text(L10n.text("Chat.message.sources.title"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         ForEach(message.citations) { citation in
@@ -1868,10 +1868,10 @@ private struct ChatBubble: View {
         } else if message.role == .user {
             VStack(alignment: .leading, spacing: 8) {
                 Text(message.text)
-                Button(L10n.text("Generate Image from This Request"), action: generateImage)
+                Button(L10n.text("Chat.message.generateImage.button"), action: generateImage)
                     .font(.caption)
                     .disabled(!canGenerateImage)
-                    .help(L10n.text("Send the first 12,000 characters of the post and the conversation through this request. OpenRouter charges apply"))
+                    .help(L10n.text("Chat.message.generateImage.help"))
             }
         } else {
             Text(message.text)
@@ -1889,7 +1889,7 @@ private struct ChatBubble: View {
 
 private struct ChatGeneratingBubble: View {
     static let scrollID = "chat-generating-bubble"
-    private static let label = L10n.text("Generating…")
+    private static let label = L10n.text("Chat.message.generating.title")
 
     var body: some View {
         HStack {
@@ -1917,18 +1917,18 @@ private struct NewPostSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(L10n.text("New Post")).font(.title2.bold())
-            TextField(L10n.text("Title"), text: $title)
-            TextField(L10n.text("Category"), text: $category)
-            Text(L10n.text("Creates a draft .md file. You can publish it separately."))
+            Text(L10n.text("Posts.new.header.title")).font(.title2.bold())
+            TextField(L10n.text("Posts.new.titleField.title"), text: $title)
+            TextField(L10n.text("Posts.new.categoryField.title"), text: $category)
+            Text(L10n.text("Posts.new.form.description"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button(L10n.text("Cancel")) { dismiss() }
+                Button(L10n.text("Common.button.cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .help(L10n.text("Close without creating a post"))
-                Button(L10n.text("Create")) {
+                    .help(L10n.text("Posts.new.cancel.help"))
+                Button(L10n.text("Posts.new.create.button")) {
                     model.createPost(
                         title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                         category: category.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1937,7 +1937,7 @@ private struct NewPostSheet: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .help(L10n.text("Create a draft Markdown post"))
+                .help(L10n.text("Posts.new.create.help"))
             }
         }
         .padding(24)
@@ -1951,23 +1951,23 @@ struct RepositorySettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsPageHeader(
-                title: L10n.text("Repository"),
-                description: L10n.text("Check the Hugo source folder used to load posts and the submodule used for publishing.")
+                title: L10n.text("Settings.repository.header.title"),
+                description: L10n.text("Settings.repository.header.subtitle")
             )
 
-            SettingsCard(title: L10n.text("Source"), systemImage: "externaldrive") {
+            SettingsCard(title: L10n.text("Settings.repository.source.title"), systemImage: "externaldrive") {
                 repositoryField(
-                    title: L10n.text("Hugo Source"),
+                    title: L10n.text("Settings.repository.sourcePath.title"),
                     path: model.sourcePath,
                     action: model.chooseSourceFolder
                 )
             }
 
-            SettingsCard(title: L10n.text("Published Output"), systemImage: "arrow.up.right.square") {
-                Text(L10n.text("The public submodule inside the Hugo source folder"))
+            SettingsCard(title: L10n.text("Settings.repository.output.title"), systemImage: "arrow.up.right.square") {
+                Text(L10n.text("Settings.repository.output.submoduleDescription"))
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
-                Text(model.sourcePath.isEmpty ? L10n.text("Choose a Hugo source folder") : URL(fileURLWithPath: model.sourcePath).appendingPathComponent("public").path)
+                Text(model.sourcePath.isEmpty ? L10n.text("Settings.repository.sourcePath.placeholder") : URL(fileURLWithPath: model.sourcePath).appendingPathComponent("public").path)
                     .font(.callout.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -1976,7 +1976,7 @@ struct RepositorySettingsView: View {
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
 
-            Text(L10n.text("Publishing requires a .paopei.json configuration. Paopei publishes to the public submodule inside the Hugo source folder and checks both origin remotes."))
+            Text(L10n.text("Settings.repository.output.profileDescription"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -1989,16 +1989,16 @@ struct RepositorySettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
             HStack {
-                Text(path.isEmpty ? L10n.text("Choose a Hugo source folder") : path)
+                Text(path.isEmpty ? L10n.text("Settings.repository.sourcePath.placeholder") : path)
                     .font(.callout.monospaced())
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-                Button(L10n.text("Choose…"), action: action)
-                    .help(L10n.text("Choose the Hugo source repository folder"))
-                    .accessibilityLabel(L10n.text("Choose the Hugo source repository"))
+                Button(L10n.text("Settings.repository.choose.button"), action: action)
+                    .help(L10n.text("Settings.repository.choose.help"))
+                    .accessibilityLabel(L10n.text("Settings.repository.choose.accessibilityLabel"))
             }
         }
     }

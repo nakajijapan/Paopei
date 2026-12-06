@@ -7,8 +7,11 @@ final class LocalizationTests: XCTestCase {
         let english = try translations(for: "en")
         let japanese = try translations(for: "ja")
         XCTAssertEqual(Set(english.keys), Set(japanese.keys))
-        XCTAssertEqual(english["Check for Updates…"], "Check for Updates…")
-        XCTAssertEqual(japanese["Check for Updates…"], "アップデートを確認…")
+        for key in english.keys {
+            XCTAssertNotNil(key.wholeMatch(of: /[A-Z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)+/), key)
+        }
+        XCTAssertEqual(english["Updates.menu.check.button"], "Check for Updates…")
+        XCTAssertEqual(japanese["Updates.menu.check.button"], "アップデートを確認…")
         XCTAssertFalse(english.values.contains(""))
         XCTAssertFalse(japanese.values.contains(""))
     }
@@ -20,23 +23,27 @@ final class LocalizationTests: XCTestCase {
             let url = try XCTUnwrap(L10n.bundle.url(forResource: language, withExtension: "lproj"))
             let bundle = try XCTUnwrap(Bundle(url: url))
             XCTAssertEqual(
-                String(localized: "Posts: \(count)", bundle: bundle),
+                L10n.text("Posts.list.header.count", count, bundle: bundle),
                 language == "en" ? "Posts: 2" : "2件の記事"
             )
             XCTAssertEqual(
-                String(localized: "Show \(path) in Finder", bundle: bundle),
+                L10n.text("Images.library.tile.showInFinder.accessibilityLabel", path, bundle: bundle),
                 language == "en" ? "Show 100% 日本語.md in Finder" : "100% 日本語.mdをFinderで表示"
+            )
+            XCTAssertEqual(
+                L10n.text("Posts.list.yearHeader.accessibilityLabel", path, count, bundle: bundle),
+                language == "en" ? "100% 日本語.md, posts: 2" : "100% 日本語.md、2件"
             )
         }
     }
 
     func testAppUsesThePreferredSupportedLanguage() {
         let language = Bundle.preferredLocalizations(from: ["en", "ja"], forPreferences: Locale.preferredLanguages).first
-        XCTAssertEqual(L10n.text("Check for Updates…"), language == "ja" ? "アップデートを確認…" : "Check for Updates…")
+        XCTAssertEqual(L10n.text("Updates.menu.check.button"), language == "ja" ? "アップデートを確認…" : "Check for Updates…")
     }
 
     func testDefaultEditingInstructionsPreservePublishingFieldsInBothLanguages() throws {
-        let key = "post.defaultEditingInstructions"
+        let key = "Settings.writing.instructions.defaultValue"
         let english = try XCTUnwrap(translations(for: "en")[key])
         XCTAssertTrue(english.contains("Return only the complete Markdown"))
         XCTAssertTrue(english.contains("Do not change the draft value"))

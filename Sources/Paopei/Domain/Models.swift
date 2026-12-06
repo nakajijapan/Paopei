@@ -27,9 +27,9 @@ enum PostFilter: String, CaseIterable, LocalizedOption {
 
     var title: String {
         switch self {
-        case .all: L10n.text("All")
-        case .drafts: L10n.text("Draft")
-        case .published: L10n.text("Published")
+        case .all: L10n.text("Posts.list.filter.all")
+        case .drafts: L10n.text("Posts.status.draft")
+        case .published: L10n.text("Posts.status.published")
         }
     }
 
@@ -44,9 +44,9 @@ struct PostYearSection: Identifiable {
 
     var title: String {
         if let year {
-            return L10n.text("Year \(String(year))")
+            return L10n.text("Posts.list.yearHeader.year", String(year))
         }
-        return L10n.text("No Date")
+        return L10n.text("Posts.list.yearHeader.undated")
     }
 }
 
@@ -56,8 +56,8 @@ enum ChatMode: String, CaseIterable, LocalizedOption, Sendable {
 
     var title: String {
         switch self {
-        case .consultation: L10n.text("Ask")
-        case .edit: L10n.text("Edit Post")
+        case .consultation: L10n.text("Chat.mode.ask.title")
+        case .edit: L10n.text("Chat.mode.edit.title")
         }
     }
 
@@ -163,7 +163,7 @@ struct ChatProposal: Sendable, Equatable {
 struct ChatSession: Identifiable, Sendable, Equatable {
     let id: UUID
     var title: String?
-    var displayTitle: String { title ?? L10n.text("New Chat") }
+    var displayTitle: String { title ?? L10n.text("Chat.sessions.untitled.title") }
     var messages: [ChatMessage]
     var proposal: ChatProposal?
 
@@ -276,9 +276,9 @@ enum AppError: LocalizedError {
         case .invalidPost(let messages):
             return messages.joined(separator: "\n")
         case .commandFailed(let command, let output):
-            return L10n.text("\(command) failed.\n\(output)")
+            return L10n.text("Common.error.commandFailed", command, output)
         case .noSelection:
-            return L10n.text("No post is selected.")
+            return L10n.text("Posts.selection.error.noPost")
         }
     }
 }

@@ -77,7 +77,7 @@ final class FrontMatterTests: XCTestCase {
 
         XCTAssertEqual(
             FrontMatterParser.dateValidationError(in: markdown),
-            L10n.text("Enter a date in an ISO 8601 format that Hugo accepts, such as 2026-08-14T18:24:21+09:00. Current value: \(invalidDate)")
+            L10n.text("Posts.frontMatter.error.invalidDate", invalidDate)
         )
     }
 

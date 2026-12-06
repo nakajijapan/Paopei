@@ -307,7 +307,7 @@ final class OpenRouterClientTests: XCTestCase {
             XCTFail("Expected an HTTP error")
         } catch let OpenRouterError.httpStatus(status, message) {
             XCTAssertEqual(status, 401)
-            XCTAssertEqual(message, "invalid \(L10n.text("[API key]"))")
+            XCTAssertEqual(message, "invalid \(L10n.text("Chat.openRouter.apiKey.redaction"))")
             XCTAssertFalse((message ?? "").contains(apiKey))
         } catch {
             XCTFail("Unexpected error: \(error)")

@@ -22,10 +22,10 @@ struct ApplyChatProposalUseCase {
         currentMarkdown: String
     ) throws -> String {
         guard let selectedPost, selectedPost.url == proposal.postURL else {
-            throw AppError.invalidChatProposal(L10n.text("The suggested changes are for a different post and cannot be applied."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.wrongPost"))
         }
         guard currentMarkdown == proposal.baseMarkdown else {
-            throw AppError.invalidChatProposal(L10n.text("The post was edited after these changes were suggested. Discard the changes and request a new edit."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.postChanged"))
         }
         try ChatDraftService.validateProposal(proposal.markdown, baseMarkdown: proposal.baseMarkdown)
         try repository.save(proposal.markdown, to: selectedPost.url)
@@ -44,7 +44,7 @@ enum ImageInsertionUseCase {
     ) throws -> String {
         let length = (markdown as NSString).length
         guard range.location <= length, range.length <= length - range.location else {
-            throw AppError.imageImport(L10n.text("Could not determine where to insert the image."))
+            throw AppError.imageImport(L10n.text("Images.import.error.insertionPoint"))
         }
         return (markdown as NSString).replacingCharacters(in: range, with: replacement)
     }

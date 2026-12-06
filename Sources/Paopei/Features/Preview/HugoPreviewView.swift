@@ -84,36 +84,36 @@ struct HugoPreviewPane: View {
         case .idle, .preparing:
             VStack(spacing: 12) {
                 ProgressView()
-                Text(L10n.text("Preparing Hugo preview…"))
+                Text(L10n.text("Preview.loading.title"))
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(L10n.text("Preparing Hugo preview"))
+            .accessibilityLabel(L10n.text("Preview.loading.accessibilityLabel"))
         case .ready(let url):
             RestrictedPreviewWebView(
                 url: url,
                 revision: controller.revision,
                 controller: controller
             )
-                .accessibilityLabel(L10n.text("Post preview"))
+                .accessibilityLabel(L10n.text("Preview.post.accessibilityLabel"))
         case .failed(let failure):
             ContentUnavailableView {
-                Label(L10n.text("Preview Unavailable"), systemImage: "exclamationmark.triangle")
+                Label(L10n.text("Preview.error.header.title"), systemImage: "exclamationmark.triangle")
             } description: {
                 Text(failure.message)
                     .textSelection(.enabled)
             } actions: {
                 if failure.canRepairDate {
-                    Button(L10n.text("Fix Date and Save")) {
+                    Button(L10n.text("Preview.dateIssue.fix.button")) {
                         controller.repairDateAndRetry()
                     }
-                    .help(L10n.text("Add missing leading zeros to the month or day and save the ISO 8601 date in the original post"))
-                    .accessibilityLabel(L10n.text("Fix Date and Save"))
+                    .help(L10n.text("Preview.dateIssue.fix.help"))
+                    .accessibilityLabel(L10n.text("Preview.dateIssue.fix.button"))
                 }
-                Button(L10n.text("Retry")) { controller.retry() }
+                Button(L10n.text("Preview.error.retry.button")) { controller.retry() }
                     .buttonStyle(.borderedProminent)
-                    .help(L10n.text("Try generating the Hugo preview again"))
+                    .help(L10n.text("Preview.error.retry.help"))
             }
         }
     }

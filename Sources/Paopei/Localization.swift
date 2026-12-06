@@ -20,8 +20,11 @@ enum L10n {
     private static let stringsBundle = bundle
     #endif
 
-    static func text(_ value: String.LocalizationValue) -> String {
-        String(localized: value, bundle: stringsBundle)
+    /// Use Feature.screen.component.role keys, or Common for shared UI.
+    static func text(_ key: String, _ arguments: CVarArg..., bundle: Bundle = stringsBundle) -> String {
+        let value = bundle.localizedString(forKey: key, value: nil, table: nil)
+        guard !arguments.isEmpty else { return value }
+        return String(format: value, locale: Locale.current, arguments: arguments)
     }
 }
 

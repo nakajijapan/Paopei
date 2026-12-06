@@ -257,7 +257,7 @@ final class PublishingServiceTests: XCTestCase {
 
         let sourceHead = try gitOutput(["rev-parse", "HEAD"], at: source)
         let report = try PublishingService.publish(review)
-        XCTAssertEqual(report.summary, L10n.text("Publishing complete."))
+        XCTAssertEqual(report.summary, L10n.text("Publishing.status.complete"))
         XCTAssertEqual(try String(contentsOf: selected, encoding: .utf8), candidate)
         let outputRemote = temporary.appendingPathComponent("output.git")
         let html = try gitOutput(["show", "main:posts/selected/index.html"], at: outputRemote)

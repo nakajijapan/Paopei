@@ -195,7 +195,7 @@ struct MarkdownEditor: NSViewRepresentable {
             }
 
             let overflow = NSButton(
-                image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: L10n.text("More formatting options")) ?? NSImage(),
+                image: NSImage(systemSymbolName: "ellipsis", accessibilityDescription: L10n.text("Editor.format.more.button")) ?? NSImage(),
                 target: self,
                 action: #selector(showToolbarOverflow(_:))
             )
@@ -203,8 +203,8 @@ struct MarkdownEditor: NSViewRepresentable {
             overflow.isBordered = false
             overflow.contentTintColor = .labelColor
             overflow.imageScaling = .scaleProportionallyDown
-            overflow.toolTip = L10n.text("More formatting options")
-            overflow.setAccessibilityLabel(L10n.text("More formatting options"))
+            overflow.toolTip = L10n.text("Editor.format.more.button")
+            overflow.setAccessibilityLabel(L10n.text("Editor.format.more.button"))
             overflow.setFrameSize(NSSize(width: 36, height: 36))
             overflow.widthAnchor.constraint(equalToConstant: 36).isActive = true
             overflow.heightAnchor.constraint(equalToConstant: 36).isActive = true
@@ -241,7 +241,7 @@ struct MarkdownEditor: NSViewRepresentable {
             } else {
                 column = prefix.count + 1
             }
-            statusLabel.stringValue = L10n.text("Line \(line), column \(column)     Markdown     UTF-8     Characters: \(text.count)")
+            statusLabel.stringValue = L10n.text("Editor.statusBar.cursorAndCount", line, column, text.count)
             textView?.needsDisplay = true
         }
 
@@ -341,17 +341,17 @@ struct MarkdownEditor: NSViewRepresentable {
 
         var label: String {
             switch self {
-            case .heading: L10n.text("Heading")
-            case .bold: L10n.text("Bold")
-            case .italic: L10n.text("Italic")
-            case .strikethrough: L10n.text("Strikethrough")
-            case .code: L10n.text("Inline Code")
-            case .link: L10n.text("Insert Link")
-            case .image: L10n.text("Insert Image")
-            case .bulletList: L10n.text("Bulleted List")
-            case .numberedList: L10n.text("Numbered List")
-            case .quote: L10n.text("Quote")
-            case .horizontalRule: L10n.text("Horizontal Rule")
+            case .heading: L10n.text("Editor.format.heading.button")
+            case .bold: L10n.text("Editor.format.bold.button")
+            case .italic: L10n.text("Editor.format.italic.button")
+            case .strikethrough: L10n.text("Editor.format.strikethrough.button")
+            case .code: L10n.text("Editor.format.code.button")
+            case .link: L10n.text("Editor.format.link.button")
+            case .image: L10n.text("Editor.format.image.button")
+            case .bulletList: L10n.text("Editor.format.bulletedList.button")
+            case .numberedList: L10n.text("Editor.format.numberedList.button")
+            case .quote: L10n.text("Editor.format.quote.button")
+            case .horizontalRule: L10n.text("Editor.format.horizontalRule.button")
             }
         }
 
@@ -367,25 +367,25 @@ struct MarkdownEditor: NSViewRepresentable {
         func edit(for selectedText: String) -> Edit {
             switch self {
             case .heading:
-                return prefix("# ", selectedText, placeholder: L10n.text("Heading"))
+                return prefix("# ", selectedText, placeholder: L10n.text("Editor.format.heading.placeholder"))
             case .bold:
-                return wrap("**", selectedText, suffix: "**", placeholder: L10n.text("Bold"))
+                return wrap("**", selectedText, suffix: "**", placeholder: L10n.text("Editor.format.bold.placeholder"))
             case .italic:
-                return wrap("*", selectedText, suffix: "*", placeholder: L10n.text("Italic"))
+                return wrap("*", selectedText, suffix: "*", placeholder: L10n.text("Editor.format.italic.placeholder"))
             case .strikethrough:
-                return wrap("~~", selectedText, suffix: "~~", placeholder: L10n.text("Struck text"))
+                return wrap("~~", selectedText, suffix: "~~", placeholder: L10n.text("Editor.format.strikethrough.placeholder"))
             case .code:
-                return wrap("`", selectedText, suffix: "`", placeholder: L10n.text("Code"))
+                return wrap("`", selectedText, suffix: "`", placeholder: L10n.text("Editor.format.code.placeholder"))
             case .link:
-                return wrap("[", selectedText, suffix: "](https://)", placeholder: L10n.text("Link text"))
+                return wrap("[", selectedText, suffix: "](https://)", placeholder: L10n.text("Editor.format.link.placeholder"))
             case .image:
-                return wrap("![", selectedText, suffix: L10n.text("](image-URL)"), placeholder: L10n.text("Alt text"))
+                return wrap("![", selectedText, suffix: L10n.text("Editor.format.image.urlSuffix"), placeholder: L10n.text("Editor.format.image.altPlaceholder"))
             case .bulletList:
-                return prefixLines("- ", selectedText, placeholder: L10n.text("Item"))
+                return prefixLines("- ", selectedText, placeholder: L10n.text("Editor.format.list.itemPlaceholder"))
             case .numberedList:
-                return prefixLines("1. ", selectedText, placeholder: L10n.text("Item"))
+                return prefixLines("1. ", selectedText, placeholder: L10n.text("Editor.format.list.itemPlaceholder"))
             case .quote:
-                return prefixLines("> ", selectedText, placeholder: L10n.text("Quote"))
+                return prefixLines("> ", selectedText, placeholder: L10n.text("Editor.format.quote.placeholder"))
             case .horizontalRule:
                 return Edit(replacement: "\n---\n", selectionOffset: 5, selectionLength: 0)
             }

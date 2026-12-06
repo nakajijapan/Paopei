@@ -11,9 +11,9 @@ struct ImageManagementView: View {
         VStack(alignment: .leading, spacing: 0) {
             if model.selectedPost == nil {
                 ContentUnavailableView(
-                    L10n.text("No Post Selected"),
+                    L10n.text("Images.library.noSelection.title"),
                     systemImage: "doc.badge.ellipsis",
-                    description: Text(L10n.text("Select a post from the list to manage its images."))
+                    description: Text(L10n.text("Images.library.noSelection.subtitle"))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -27,9 +27,9 @@ struct ImageManagementView: View {
                                 .foregroundStyle(isDropTargeted ? Color.accentColor : .secondary)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(isDropTargeted ? L10n.text("Drop here") : L10n.text("Drag and drop images"))
+                                Text(isDropTargeted ? L10n.text("Images.library.dropArea.targetedTitle") : L10n.text("Images.library.dropArea.title"))
                                     .font(.callout.weight(.semibold))
-                                Text(L10n.text("Add JPEG, PNG, or GIF images to this post"))
+                                Text(L10n.text("Images.library.dropArea.subtitle"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -41,12 +41,12 @@ struct ImageManagementView: View {
                                 Button {
                                     showingImporter = true
                                 } label: {
-                                    Label(L10n.text("Choose"), systemImage: "plus")
+                                    Label(L10n.text("Images.library.choose.button"), systemImage: "plus")
                                 }
                                 .buttonStyle(.bordered)
-                                .help(L10n.text("Choose images from Finder to add to the post"))
-                                .accessibilityLabel(L10n.text("Choose images to add"))
-                                .accessibilityHint(L10n.text("Open Finder to choose JPEG, PNG, or GIF images"))
+                                .help(L10n.text("Images.library.choose.help"))
+                                .accessibilityLabel(L10n.text("Images.library.choose.accessibilityLabel"))
+                                .accessibilityHint(L10n.text("Images.library.choose.accessibilityHint"))
                             }
                         }
                     }
@@ -73,23 +73,23 @@ struct ImageManagementView: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(L10n.text("Image drop area"))
-                    .accessibilityHint(L10n.text("Drop images from Finder or Photos to add them to the selected post"))
+                    .accessibilityLabel(L10n.text("Images.library.dropArea.accessibilityLabel"))
+                    .accessibilityHint(L10n.text("Images.library.dropArea.accessibilityHint"))
 
                     HStack(alignment: .firstTextBaseline) {
-                        Label(L10n.text("Referenced Images"), systemImage: "photo.stack")
+                        Label(L10n.text("Images.library.header.title"), systemImage: "photo.stack")
                             .font(.headline)
                         Spacer()
-                        Text(L10n.text("Images: \(model.referencedImages.count)"))
+                        Text(L10n.text("Images.library.header.count", model.referencedImages.count))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
 
                     if model.referencedImages.isEmpty {
                         ContentUnavailableView(
-                            L10n.text("No Referenced Images"),
+                            L10n.text("Images.library.emptyState.title"),
                             systemImage: "photo.on.rectangle",
-                            description: Text(L10n.text("Images referenced by this post will appear here when you add them."))
+                            description: Text(L10n.text("Images.library.emptyState.subtitle"))
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
@@ -162,7 +162,7 @@ private struct ImageTile: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } else {
-                    Label(L10n.text("File not found"), systemImage: "exclamationmark.triangle.fill")
+                    Label(L10n.text("Images.library.tile.missingFile.title"), systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
@@ -171,26 +171,26 @@ private struct ImageTile: View {
 
             HStack(spacing: 4) {
                 ImageActionButton(
-                    title: L10n.text("Copy Markdown"),
+                    title: L10n.text("Images.library.tile.copyMarkdown.button"),
                     systemImage: "doc.on.doc",
                     isEnabled: image.exists,
-                    accessibilityLabel: L10n.text("Copy Markdown for \(image.fileName)"),
+                    accessibilityLabel: L10n.text("Images.library.tile.copyMarkdown.accessibilityLabel", image.fileName),
                     accessibilityHint: image.exists
-                        ? L10n.text("Copy the Markdown image reference to the clipboard")
-                        : L10n.text("Unavailable because the image file could not be found")
+                        ? L10n.text("Images.library.tile.copyMarkdown.help")
+                        : L10n.text("Images.library.tile.missingFile.help")
                 ) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(image.markdown, forType: .string)
                 }
 
                 ImageActionButton(
-                    title: L10n.text("Show in Finder"),
+                    title: L10n.text("Images.library.tile.showInFinder.button"),
                     systemImage: "folder",
                     isEnabled: image.exists,
-                    accessibilityLabel: L10n.text("Show \(image.fileName) in Finder"),
+                    accessibilityLabel: L10n.text("Images.library.tile.showInFinder.accessibilityLabel", image.fileName),
                     accessibilityHint: image.exists
-                        ? L10n.text("Open the image’s folder in Finder")
-                        : L10n.text("Unavailable because the image file could not be found")
+                        ? L10n.text("Images.library.tile.showInFinder.help")
+                        : L10n.text("Images.library.tile.missingFile.help")
                 ) {
                     NSWorkspace.shared.activateFileViewerSelecting([image.fileURL])
                 }
@@ -200,8 +200,8 @@ private struct ImageTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(image.exists
-                            ? L10n.text("Post image \(image.fileName)")
-                            : L10n.text("Missing post image \(image.fileName)"))
+                            ? L10n.text("Images.library.tile.thumbnail.accessibilityLabel", image.fileName)
+                            : L10n.text("Images.library.tile.thumbnail.missingAccessibilityLabel", image.fileName))
     }
 }
 

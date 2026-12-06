@@ -9,7 +9,7 @@ final class KeychainAPIKeyStoreTests: XCTestCase {
                 guard case KeychainAPIKeyStoreError.emptyAPIKey = error else {
                     return XCTFail("Unexpected error: \(error)")
                 }
-                XCTAssertEqual(error.localizedDescription, L10n.text("An empty API key cannot be saved."))
+                XCTAssertEqual(error.localizedDescription, L10n.text("Settings.ai.keychain.error.emptyKey"))
             }
         }
     }

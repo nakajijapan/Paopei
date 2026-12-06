@@ -36,13 +36,13 @@ struct UpdateNoticeCard: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.text("A New Version Is Available"))
+                        Text(L10n.text("Updates.notice.header.title"))
                             .font(.system(size: 12, weight: .semibold))
                             .accessibilityAddTraits(.isHeader)
 
                         Text(state == .failed(version)
-                             ? L10n.text("The update failed. Wait a moment and try again.")
-                             : L10n.text("v\(version.display) · Restart to apply the update"))
+                             ? L10n.text("Updates.notice.error.message")
+                             : L10n.text("Updates.notice.header.version", version.display))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -54,13 +54,13 @@ struct UpdateNoticeCard: View {
                     ProgressView()
                         .controlSize(.small)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .accessibilityLabel(L10n.text("Preparing update"))
+                        .accessibilityLabel(L10n.text("Updates.notice.progress.accessibilityLabel"))
                 } else {
                     HStack(spacing: 8) {
-                        Button(state == .failed(version) ? L10n.text("Try Again") : L10n.text("Restart and Update"), action: update)
+                        Button(state == .failed(version) ? L10n.text("Updates.notice.retry.button") : L10n.text("Updates.notice.restart.button"), action: update)
                             .buttonStyle(UpdateNoticeButtonStyle(prominent: true))
                         if state == .available(version) {
-                            Button(L10n.text("Later"), action: postpone)
+                            Button(L10n.text("Updates.notice.later.button"), action: postpone)
                                 .buttonStyle(UpdateNoticeButtonStyle(prominent: false))
                         }
                     }

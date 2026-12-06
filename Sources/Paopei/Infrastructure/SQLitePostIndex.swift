@@ -118,14 +118,14 @@ struct SQLitePostIndex: Sendable {
         let standardizedURL = url.standardizedFileURL
         let basePath = postsDirectory.path + "/"
         guard standardizedURL.path.hasPrefix(basePath) else {
-            throw AppError.invalidRepository(L10n.text("Cannot index a post outside content/posts."))
+            throw AppError.invalidRepository(L10n.text("Posts.index.error.outsidePostsFolder"))
         }
 
         let values = try standardizedURL.resourceValues(forKeys: [
             .contentModificationDateKey, .fileSizeKey, .isRegularFileKey
         ])
         guard values.isRegularFile == true else {
-            throw AppError.invalidRepository(L10n.text("Could not read the post file: \(standardizedURL.lastPathComponent)"))
+            throw AppError.invalidRepository(L10n.text("Posts.index.error.readPost", standardizedURL.lastPathComponent))
         }
         let modificationDate = values.contentModificationDate ?? .distantPast
         return SQLitePostFileSnapshot(
@@ -425,7 +425,7 @@ private final class SQLitePostIndexDatabase {
     }
 
     private static func errorMessage(_ handle: OpaquePointer?) -> String {
-        guard let handle, let message = sqlite3_errmsg(handle) else { return L10n.text("Could not open the SQLite database.") }
+        guard let handle, let message = sqlite3_errmsg(handle) else { return L10n.text("Posts.index.error.openDatabase") }
         return String(cString: message)
     }
 }
@@ -439,7 +439,7 @@ private enum SQLitePostIndexError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .open(let message), .operation(let message):
-            return L10n.text("Could not update the post index: \(message)")
+            return L10n.text("Posts.index.error.update", message)
         }
     }
 }

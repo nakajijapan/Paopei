@@ -49,29 +49,29 @@ enum OpenRouterError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return L10n.text("No OpenRouter API key is configured.")
+            return L10n.text("Chat.openRouter.error.missingKey")
         case .keychain:
-            return L10n.text("Could not read the OpenRouter API key from Keychain.")
+            return L10n.text("Chat.openRouter.error.readKey")
         case .encode:
-            return L10n.text("Could not create the OpenRouter request.")
+            return L10n.text("Chat.openRouter.error.invalidRequest")
         case .network:
-            return L10n.text("Could not connect to OpenRouter. Check your network connection.")
+            return L10n.text("Chat.openRouter.error.network")
         case .timeout:
-            return L10n.text("The connection to OpenRouter timed out.")
+            return L10n.text("Chat.openRouter.error.timeout")
         case .httpStatus(let status, let message):
             if let message, !message.isEmpty {
-                return L10n.text("OpenRouter returned an error (HTTP \(status)): \(message)")
+                return L10n.text("Chat.openRouter.error.httpDetail", status, message)
             }
-            return L10n.text("OpenRouter returned an error (HTTP \(status)).")
+            return L10n.text("Chat.openRouter.error.httpStatus", status)
         case .decode:
-            return L10n.text("Could not read the OpenRouter response.")
+            return L10n.text("Chat.openRouter.error.decode")
         case .emptyResponse:
-            return L10n.text("OpenRouter returned an empty response.")
+            return L10n.text("Chat.openRouter.error.emptyResponse")
         case .incompleteResponse(let reason):
             if let reason, !reason.isEmpty {
-                return L10n.text("OpenRouter stopped generating the response (finish_reason: \(reason)).")
+                return L10n.text("Chat.openRouter.error.interrupted", reason)
             }
-            return L10n.text("Could not confirm that OpenRouter finished generating the response.")
+            return L10n.text("Chat.openRouter.error.unconfirmedCompletion")
         }
     }
 }
@@ -351,27 +351,27 @@ struct ChatDraftService: ChatDraftServing {
     static func validateProposal(_ candidate: String, baseMarkdown: String) throws {
         let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            throw AppError.invalidChatProposal(L10n.text("The suggested changes are empty."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.empty"))
         }
 
         let candidateFrontMatter = FrontMatterParser.parse(candidate)
         let baseFrontMatter = FrontMatterParser.parse(baseMarkdown)
         guard !candidateFrontMatter.fields.isEmpty else {
-            throw AppError.invalidChatProposal(L10n.text("The suggested changes have no front matter."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.missingFrontMatter"))
         }
         for key in ["title", "slug", "draft"] {
             guard let value = candidateFrontMatter.scalar(key),
                   !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw AppError.invalidChatProposal(L10n.text("The suggested changes are missing \(key) in the front matter."))
+                throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.missingField", key))
             }
         }
         guard let candidateDraft = candidateFrontMatter.scalar("draft")?.lowercased(),
               let baseDraft = baseFrontMatter.scalar("draft")?.lowercased(),
               candidateDraft == baseDraft else {
-            throw AppError.invalidChatProposal(L10n.text("The suggested changes cannot be applied because they changed the draft value."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.changedDraft"))
         }
         guard candidateFrontMatter.scalar("date") == baseFrontMatter.scalar("date") else {
-            throw AppError.invalidChatProposal(L10n.text("The suggested changes cannot be applied because they changed the date value."))
+            throw AppError.invalidChatProposal(L10n.text("Chat.proposal.error.changedDate"))
         }
     }
 
@@ -495,7 +495,7 @@ struct ChatDraftService: ChatDraftServing {
             taskInstructions = """
             質問や執筆相談には依頼と同じ言語で、簡潔かつ具体的に回答してください。
             記事全文は出力せず、相談への回答だけを返してください。
-            画像の生成を依頼されたときは、送信済みの依頼にある「\(L10n.text("Generate Image from This Request"))」を押すか、入力欄に画像の依頼を書いて「\(L10n.text("Generate Image"))」を押すよう案内してください。ユーザー自身に画像を制作させるよう勧めないでください。
+            画像の生成を依頼されたときは、送信済みの依頼にある「\(L10n.text("Chat.message.generateImage.button"))」を押すか、入力欄に画像の依頼を書いて「\(L10n.text("Chat.composer.generateImage.button"))」を押すよう案内してください。ユーザー自身に画像を制作させるよう勧めないでください。
             """
         case .edit:
             let standard = ArticlePromptSettings.defaults.editingInstructions
@@ -540,7 +540,7 @@ struct ChatDraftService: ChatDraftServing {
     private static func sanitized(message: String?, removing apiKey: String?) -> String? {
         guard var message else { return nil }
         if let apiKey, !apiKey.isEmpty {
-            message = message.replacingOccurrences(of: apiKey, with: L10n.text("[API key]"), options: .caseInsensitive)
+            message = message.replacingOccurrences(of: apiKey, with: L10n.text("Chat.openRouter.apiKey.redaction"), options: .caseInsensitive)
         }
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : String(trimmed.prefix(500))

@@ -128,7 +128,7 @@ final class AppModel: ObservableObject {
         case .configured:
             return "OpenRouter: \(openRouterModelID)"
         case .missing:
-            return L10n.text("Save your OpenRouter API key in AI Assistant settings")
+            return L10n.text("Chat.composer.error.missingKey")
         case .keychainError:
             return OpenRouterError.keychain.localizedDescription
         }
@@ -149,7 +149,7 @@ final class AppModel: ObservableObject {
     func load() {
         cancelPostsLoading()
         guard !sourcePath.isEmpty else {
-            statusMessage = L10n.text("Choose a Hugo source folder in Settings")
+            statusMessage = L10n.text("Settings.repository.sourcePath.status")
             return
         }
         do {
@@ -163,7 +163,7 @@ final class AppModel: ObservableObject {
     func loadInBackground(selecting postURL: URL? = nil) {
         cancelPostsLoading()
         guard !sourcePath.isEmpty else {
-            statusMessage = L10n.text("Choose a Hugo source folder in Settings")
+            statusMessage = L10n.text("Settings.repository.sourcePath.status")
             return
         }
 
@@ -172,7 +172,7 @@ final class AppModel: ObservableObject {
         let loader = postLoader
         postsLoadingID = id
         isLoadingPosts = true
-        statusMessage = L10n.text("Loading posts…")
+        statusMessage = L10n.text("Posts.list.status.loading")
 
         postsLoadingTask = Task { [weak self] in
             do {
@@ -199,7 +199,7 @@ final class AppModel: ObservableObject {
 
     func select(_ post: BlogPost) throws {
         guard !isImportingImages else {
-            throw AppError.imageImport(L10n.text("Wait for the image import to finish before switching posts."))
+            throw AppError.imageImport(L10n.text("Posts.selection.error.imageImportInProgress"))
         }
         if isDirty { try save() }
         cancelChatGeneration()
@@ -219,12 +219,12 @@ final class AppModel: ObservableObject {
 
     func save() throws {
         guard !isPublishing else {
-            throw AppError.invalidRepository(L10n.text("Wait for publishing to finish before saving the post."))
+            throw AppError.invalidRepository(L10n.text("Posts.save.error.publishing"))
         }
         try SavePostUseCase(repository: repository()).execute(markdown: editorText, post: selectedPost)
         savedText = editorText
         refreshSelectedMetadata()
-        statusMessage = L10n.text("Saved")
+        statusMessage = L10n.text("Common.status.saved")
     }
 
     func createChatSession() {
@@ -237,7 +237,7 @@ final class AppModel: ObservableObject {
         chatProposal = nil
         chatInput = ""
         storeChatHistoryForSelectedPost()
-        statusMessage = L10n.text("Created a new chat")
+        statusMessage = L10n.text("Chat.sessions.status.created")
     }
 
     func selectChatSession(_ id: UUID) {
@@ -268,17 +268,17 @@ final class AppModel: ObservableObject {
         }
         chatInput = ""
         storeChatHistoryForSelectedPost()
-        statusMessage = L10n.text("Deleted the chat")
+        statusMessage = L10n.text("Chat.sessions.status.deleted")
     }
 
     func createPost(title: String, category: String) {
         guard canCreatePost else { return }
         guard !sourcePath.isEmpty else {
-            present(AppError.invalidRepository(L10n.text("Choose a Hugo source folder in Settings.")))
+            present(AppError.invalidRepository(L10n.text("Posts.new.error.sourceRequired")))
             return
         }
         guard !isImportingImages else {
-            present(AppError.imageImport(L10n.text("Wait for the image import to finish before creating a post.")))
+            present(AppError.imageImport(L10n.text("Posts.new.error.imageImportInProgress")))
             return
         }
         do {
@@ -300,7 +300,7 @@ final class AppModel: ObservableObject {
     /// unexpectedly removed with one article.
     func movePostToTrash(_ post: BlogPost) {
         guard !isImportingImages, !isPublishing, !isGenerating else {
-            present(AppError.invalidRepository(L10n.text("Another operation is in progress. Try deleting the post when it finishes.")))
+            present(AppError.invalidRepository(L10n.text("Posts.trash.error.operationInProgress")))
             return
         }
 
@@ -321,7 +321,7 @@ final class AppModel: ObservableObject {
                     try select(replacement)
                 }
             }
-            statusMessage = L10n.text("Moved the post to the Trash")
+            statusMessage = L10n.text("Posts.trash.status.moved")
         } catch {
             present(error)
         }
@@ -330,10 +330,10 @@ final class AppModel: ObservableObject {
     func chooseSourceFolder() {
         guard !isPublishing, publishReview == nil else { return }
         guard !isImportingImages else {
-            present(AppError.imageImport(L10n.text("Wait for the image import to finish before changing repositories.")))
+            present(AppError.imageImport(L10n.text("Settings.repository.error.imageImportInProgress")))
             return
         }
-        guard let path = chooseFolder(prompt: L10n.text("Choose Hugo Source")) else { return }
+        guard let path = chooseFolder(prompt: L10n.text("Settings.repository.folderPicker.prompt")) else { return }
         sourcePath = path
         defaults.set(path, forKey: "sourceRepositoryPath")
         cancelChatGeneration()
@@ -356,7 +356,7 @@ final class AppModel: ObservableObject {
         guard chatMode != .edit || chatProposal == nil else {
             appendChatMessage(ChatMessage(
                 role: .system,
-                text: L10n.text("Apply or discard the pending changes before sending another edit request.")
+                text: L10n.text("Chat.proposal.status.pending")
             ))
             return
         }
@@ -425,7 +425,7 @@ final class AppModel: ObservableObject {
                     }
                     self.appendChatMessage(ChatMessage(
                         role: .system,
-                        text: L10n.text("The post or its content changed during generation. The response was discarded.")
+                        text: L10n.text("Chat.message.error.postChanged")
                     ))
                     return
                 }
@@ -433,7 +433,7 @@ final class AppModel: ObservableObject {
                 switch mode {
                 case .consultation:
                     guard !response.content.isEmpty else {
-                        throw AppError.invalidChatProposal(L10n.text("The response was empty. Please try again."))
+                        throw AppError.invalidChatProposal(L10n.text("Chat.message.error.emptyResponse"))
                     }
                     if let streamingAssistantMessage {
                         self.replaceChatMessage(
@@ -456,7 +456,7 @@ final class AppModel: ObservableObject {
                     self.storeChatHistoryForSelectedPost()
                     self.appendChatMessage(ChatMessage(
                         role: .assistant,
-                        text: L10n.text("Your changes are ready to review. Choose Apply to Post to save them.")
+                        text: L10n.text("Chat.proposal.status.ready")
                     ))
                 }
             } catch is CancellationError {
@@ -521,7 +521,7 @@ final class AppModel: ObservableObject {
                 let data = try await self.chatService.generateImage(prompt: prompt)
                 try Task.checkCancellation()
                 guard self.generationID == id, self.selectedPost?.url == targetPostURL else { return }
-                self.appendChatMessage(ChatMessage(role: .assistant, text: L10n.text("Image generated."), imageData: data))
+                self.appendChatMessage(ChatMessage(role: .assistant, text: L10n.text("Chat.message.image.generated"), imageData: data))
             } catch is CancellationError {
                 return
             } catch {
@@ -544,7 +544,7 @@ final class AppModel: ObservableObject {
             refreshSelectedMetadata()
             chatProposal = nil
             storeChatHistoryForSelectedPost()
-            statusMessage = L10n.text("Saved and applied the suggested changes")
+            statusMessage = L10n.text("Chat.proposal.status.applied")
         } catch {
             present(error)
         }
@@ -553,7 +553,7 @@ final class AppModel: ObservableObject {
     func discardProposal() {
         chatProposal = nil
         storeChatHistoryForSelectedPost()
-        statusMessage = L10n.text("Discarded the suggested changes")
+        statusMessage = L10n.text("Chat.proposal.status.discarded")
     }
 
     func cancelChatGeneration() {
@@ -599,7 +599,7 @@ final class AppModel: ObservableObject {
         try articlePromptSettingsStore.save(articlePromptDraft)
         articlePromptSettings = articlePromptSettingsStore.load()
         articlePromptDraft = articlePromptSettings
-        statusMessage = L10n.text("Saved the writing and editing settings")
+        statusMessage = L10n.text("Settings.writing.status.saved")
     }
 
     func savePersona() throws {
@@ -607,8 +607,8 @@ final class AppModel: ObservableObject {
         personaText = personaStore.load() ?? ""
         personaDraft = personaText
         statusMessage = personaStore.load() == nil
-            ? L10n.text("Restored the persona from v3.md")
-            : L10n.text("Saved the persona")
+            ? L10n.text("Settings.persona.status.restoredDefault")
+            : L10n.text("Settings.persona.status.saved")
     }
 
     func prepareAISettings() {
@@ -645,7 +645,7 @@ final class AppModel: ObservableObject {
         }
         openRouterModelID = openRouterSettingsStore.modelID()
         prepareAISettings()
-        statusMessage = L10n.text("Saved the OpenRouter settings")
+        statusMessage = L10n.text("Settings.ai.status.saved")
     }
 
     func deleteOpenRouterAPIKey() throws {
@@ -661,7 +661,7 @@ final class AppModel: ObservableObject {
         aiSettingsMessage = openRouterAPIKeyStatus == .keychainError
             ? OpenRouterError.keychain.localizedDescription
             : nil
-        statusMessage = L10n.text("Deleted the OpenRouter API key")
+        statusMessage = L10n.text("Settings.ai.status.deletedKey")
     }
 
     func fetchOpenRouterModels() {
@@ -678,7 +678,7 @@ final class AppModel: ObservableObject {
             do {
                 self.openRouterModels = try await self.chatService.fetchModels()
                 if self.openRouterModels.isEmpty {
-                    self.aiSettingsMessage = L10n.text("No models were available from OpenRouter. You can enter a model ID manually.")
+                    self.aiSettingsMessage = L10n.text("Settings.ai.modelPicker.empty")
                 }
             } catch is CancellationError {
                 return
@@ -710,7 +710,7 @@ final class AppModel: ObservableObject {
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(editorText).date ?? Date()
         isImportingImages = true
-        statusMessage = L10n.text("Importing images…")
+        statusMessage = L10n.text("Images.import.status.importing")
 
         Task {
             defer { isImportingImages = false }
@@ -721,7 +721,7 @@ final class AppModel: ObservableObject {
                         .importImages(inputs, articleDate: articleDate)
                 }.value
                 guard selectedPost?.url == targetPostURL else {
-                    throw AppError.imageImport(L10n.text("The selected post changed. The image import was canceled."))
+                    throw AppError.imageImport(L10n.text("Images.import.error.selectionChanged"))
                 }
                 guard !importedImages.isEmpty else { return }
                 let markdown = importedImages.map(\.markdown).joined(separator: "\n")
@@ -733,7 +733,7 @@ final class AppModel: ObservableObject {
                     editorText = previousText
                     throw error
                 }
-                statusMessage = L10n.text("Images saved and appended to the post: \(importedImages.count)")
+                statusMessage = L10n.text("Images.import.status.appended", importedImages.count)
             } catch {
                 for image in importedImages {
                     try? FileManager.default.removeItem(at: image.fileURL)
@@ -750,11 +750,11 @@ final class AppModel: ObservableObject {
         insertion: ImageInsertion = .append
     ) {
         guard selectedPost != nil else {
-            present(AppError.imageImport(L10n.text("Select a post to add images to.")))
+            present(AppError.imageImport(L10n.text("Images.import.error.noPost")))
             return
         }
         guard !isImportingImages else {
-            present(AppError.imageImport(L10n.text("Wait for the image import to finish and try again.")))
+            present(AppError.imageImport(L10n.text("Images.import.error.inProgress")))
             return
         }
         do {
@@ -790,14 +790,14 @@ final class AppModel: ObservableObject {
         let markdownLength = (baseMarkdown as NSString).length
         guard insertionRange.location <= markdownLength,
               insertionRange.length <= markdownLength - insertionRange.location else {
-            present(AppError.imageImport(L10n.text("Could not determine where to insert the image.")))
+            present(AppError.imageImport(L10n.text("Images.import.error.insertionPoint")))
             return
         }
 
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(baseMarkdown).date ?? selectedPost?.date ?? Date()
         isImportingImages = true
-        statusMessage = L10n.text("Importing a web image…")
+        statusMessage = L10n.text("Images.webImport.status.downloading")
 
         Task { [weak self] in
             guard let self else { return }
@@ -814,11 +814,11 @@ final class AppModel: ObservableObject {
                     )
                 }.value
                 guard self.selectedPost?.url == targetPostURL, self.editorText == baseMarkdown else {
-                    throw AppError.imageImport(L10n.text("The post or its content changed during the image import. The import was canceled."))
+                    throw AppError.imageImport(L10n.text("Images.webImport.error.postChanged"))
                 }
                 guard let image = importedImages.first else { return }
                 let attributionURL = candidate.sourcePageURL ?? downloaded.sourceURL
-                let markdown = image.markdown + L10n.text("\n\nImage source: <\(attributionURL.absoluteString)>")
+                let markdown = image.markdown + L10n.text("Images.webImport.markdown.attribution", attributionURL.absoluteString)
                 let replacement = try ImageInsertionUseCase.replacing(
                     markdown: baseMarkdown,
                     range: insertionRange,
@@ -831,7 +831,7 @@ final class AppModel: ObservableObject {
                     length: 0
                 ))
                 try self.save()
-                self.statusMessage = L10n.text("Saved the web image and inserted it with its source URL")
+                self.statusMessage = L10n.text("Images.webImport.status.inserted")
             } catch is CancellationError {
                 // The user cancelled before any article change was made.
             } catch {
@@ -849,7 +849,7 @@ final class AppModel: ObservableObject {
     func importPastedImages(_ inputs: [BlogImageInput], replacing selection: NSRange) -> Bool {
         guard !isPublishing, let targetPostURL = selectedPost?.url, !inputs.isEmpty else { return false }
         guard !isImportingImages else {
-            statusMessage = L10n.text("Wait for the image import to finish before pasting again")
+            statusMessage = L10n.text("Images.paste.status.alreadyImporting")
             NSSound.beep()
             return true
         }
@@ -858,14 +858,14 @@ final class AppModel: ObservableObject {
         let markdownLength = (baseMarkdown as NSString).length
         guard selection.location <= markdownLength,
               selection.length <= markdownLength - selection.location else {
-            present(AppError.imageImport(L10n.text("Could not determine where to insert the image. Please paste it again.")))
+            present(AppError.imageImport(L10n.text("Images.paste.error.insertionPoint")))
             return true
         }
 
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(baseMarkdown).date ?? selectedPost?.date ?? Date()
         isImportingImages = true
-        statusMessage = L10n.text("Importing an image from the clipboard…")
+        statusMessage = L10n.text("Images.paste.status.importing")
 
         Task {
             defer { isImportingImages = false }
@@ -877,7 +877,7 @@ final class AppModel: ObservableObject {
                         .importImages(inputs, articleDate: articleDate)
                 }.value
                 guard selectedPost?.url == targetPostURL, editorText == baseMarkdown else {
-                    throw AppError.imageImport(L10n.text("The post or its content changed during the image import. The paste was canceled."))
+                    throw AppError.imageImport(L10n.text("Images.paste.error.postChanged"))
                 }
                 guard !importedImages.isEmpty else { return }
 
@@ -894,7 +894,7 @@ final class AppModel: ObservableObject {
                     length: 0
                 ))
                 try save()
-                statusMessage = L10n.text("Images saved and inserted at the selection: \(importedImages.count)")
+                statusMessage = L10n.text("Images.import.status.inserted", importedImages.count)
             } catch {
                 if let updatedMarkdown, editorText == updatedMarkdown {
                     editorText = baseMarkdown
@@ -917,7 +917,7 @@ final class AppModel: ObservableObject {
         let useCase = PublishPostUseCase(sourceRepository: source)
         let configuration = useCase.configuration(for: selectedPost, markdown: candidate)
         isPublishing = true
-        statusMessage = L10n.text("Checking changes before publishing…")
+        statusMessage = L10n.text("Publishing.review.status.checking")
 
         Task {
             defer { isPublishing = false }
@@ -927,10 +927,10 @@ final class AppModel: ObservableObject {
                 }.value
                 guard matchesEditor(review), editorText == currentMarkdown, savedText == review.originalMarkdown else {
                     review.workspace.remove()
-                    throw AppError.invalidPost([L10n.text("The post changed. Review it again before publishing.")])
+                    throw AppError.invalidPost([L10n.text("Publishing.review.error.postChanged")])
                 }
                 publishReview = review
-                statusMessage = L10n.text("Review the changes before publishing")
+                statusMessage = L10n.text("Publishing.review.status.ready")
             } catch {
                 present(error)
             }
@@ -940,7 +940,7 @@ final class AppModel: ObservableObject {
     func cancelPublishReview() {
         guard let review = publishReview else { return }
         publishReview = nil
-        statusMessage = L10n.text("Publishing canceled")
+        statusMessage = L10n.text("Publishing.status.canceled")
         Task.detached { review.workspace.remove() }
     }
 
@@ -948,13 +948,13 @@ final class AppModel: ObservableObject {
         guard let review = publishReview, !isPublishing else { return }
         guard matchesEditor(review), !isImportingImages, savedText == review.originalMarkdown else {
             cancelPublishReview()
-            present(AppError.invalidPost([L10n.text("The post changed. Review it again before publishing.")]))
+            present(AppError.invalidPost([L10n.text("Publishing.review.error.postChanged")]))
             return
         }
         let originalEditorText = editorText
         publishReview = nil
         isPublishing = true
-        statusMessage = L10n.text("Publishing…")
+        statusMessage = L10n.text("Publishing.status.publishing")
 
         Task {
             defer { isPublishing = false }
@@ -987,7 +987,7 @@ final class AppModel: ObservableObject {
 
     func present(_ error: Error) {
         errorMessage = error.localizedDescription
-        statusMessage = L10n.text("Error")
+        statusMessage = L10n.text("Common.status.error")
     }
 
     /// SwiftUI observes the workspace coordinator, while each feature owns its
@@ -1009,7 +1009,7 @@ final class AppModel: ObservableObject {
 
     private func applyLoadedPosts(_ loadedPosts: [BlogPost]) {
         posts = loadedPosts
-        statusMessage = L10n.text("Posts: \(posts.count)")
+        statusMessage = L10n.text("Posts.list.header.count", posts.count)
         if let selectedPost,
            let refreshed = posts.first(where: { $0.url == selectedPost.url }) {
             self.selectedPost = refreshed
@@ -1036,7 +1036,7 @@ final class AppModel: ObservableObject {
             chatProposal = nil
             storeChatHistoryForSelectedPost()
             refreshSelectedMetadata()
-            statusMessage = L10n.text("Loaded changes from the Markdown file")
+            statusMessage = L10n.text("Editor.status.reloadedFile")
         } catch {
             present(error)
         }
@@ -1160,7 +1160,7 @@ final class AppModel: ObservableObject {
         guard selectedPost != nil else { return }
         refreshReferencedImages()
         refreshSelectedMetadataUsingCurrentImages()
-        statusMessage = L10n.text("Loaded image changes from Finder")
+        statusMessage = L10n.text("Images.library.status.reloaded")
     }
 
     private func chooseFolder(prompt: String) -> String? {

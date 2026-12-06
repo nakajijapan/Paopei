@@ -6,7 +6,7 @@ struct FrontMatterDateIssue: Equatable, Sendable {
     let normalizedValue: String?
 
     var message: String {
-        L10n.text("Enter a date in an ISO 8601 format that Hugo accepts, such as 2026-08-14T18:24:21+09:00. Current value: \(value)")
+        L10n.text("Posts.frontMatter.error.invalidDate", value)
     }
 }
 
@@ -17,7 +17,7 @@ struct FrontMatter: Sendable {
     var title: String { Self.displayTitle(scalar("title") ?? "") }
 
     static func displayTitle(_ title: String) -> String {
-        title.isEmpty ? L10n.text("Untitled") : title
+        title.isEmpty ? L10n.text("Posts.title.untitled") : title
     }
     var slug: String { scalar("slug") ?? "" }
     var category: String { scalar("categories") ?? "" }
@@ -87,20 +87,20 @@ enum FrontMatterParser {
     static func validationErrors(markdown: String, repository: URL) -> [String] {
         let frontMatter = parse(markdown)
         var errors: [String] = []
-        if frontMatter.fields.isEmpty { errors.append(L10n.text("Front matter enclosed by --- is missing.")) }
+        if frontMatter.fields.isEmpty { errors.append(L10n.text("Posts.frontMatter.error.missingBlock")) }
         let title = frontMatter.scalar("title") ?? ""
         // Retain the original validation of the Japanese placeholder in older posts.
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || title == "無題" {
-            errors.append(L10n.text("The title field is empty."))
+            errors.append(L10n.text("Posts.frontMatter.error.emptyTitle"))
         }
-        if frontMatter.slug.isEmpty { errors.append(L10n.text("The slug field is empty.")) }
+        if frontMatter.slug.isEmpty { errors.append(L10n.text("Posts.frontMatter.error.emptySlug")) }
         if let dateError = dateValidationError(in: markdown) { errors.append(dateError) }
 
         for path in imagePaths(in: markdown) {
             let relative = path.hasPrefix("/") ? String(path.dropFirst()) : path
             let imageURL = repository.appendingPathComponent("static").appendingPathComponent(relative)
             if !FileManager.default.fileExists(atPath: imageURL.path) {
-                errors.append(L10n.text("Image not found: \(path)"))
+                errors.append(L10n.text("Posts.frontMatter.error.missingImage", path))
             }
         }
         return errors

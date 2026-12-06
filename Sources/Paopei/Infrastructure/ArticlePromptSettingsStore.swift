@@ -5,8 +5,8 @@ struct ArticlePromptSettings: Equatable, Sendable {
     var editingInstructions: String
 
     static let defaults = ArticlePromptSettings(
-        newArticleTemplate: L10n.text("post.defaultTemplate"),
-        editingInstructions: L10n.text("post.defaultEditingInstructions")
+        newArticleTemplate: L10n.text("Settings.writing.template.defaultValue"),
+        editingInstructions: L10n.text("Settings.writing.instructions.defaultValue")
     )
 }
 
@@ -32,7 +32,7 @@ struct ArticlePromptSettingsStore {
     func save(_ settings: ArticlePromptSettings) throws {
         guard settings.newArticleTemplate.count <= Self.maximumLength,
               settings.editingInstructions.count <= Self.maximumLength else {
-            throw AppError.invalidChatProposal(L10n.text("The post template and AI editing instructions must each be within \(Self.maximumLength) characters."))
+            throw AppError.invalidChatProposal(L10n.text("Settings.writing.validation.characterLimit", Self.maximumLength))
         }
         // Validate both fields before persisting either one. Preserve entered Markdown verbatim.
         var overrides: [String: String] = [:]

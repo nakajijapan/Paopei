@@ -23,7 +23,7 @@ struct PersonaStore {
     func save(_ value: String) throws {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count <= Self.maximumLength else {
-            throw AppError.persona(L10n.text("Keep the persona within \(Self.maximumLength) characters."))
+            throw AppError.persona(L10n.text("Settings.persona.validation.characterLimit", Self.maximumLength))
         }
         if trimmed.isEmpty {
             defaults.removeObject(forKey: key)

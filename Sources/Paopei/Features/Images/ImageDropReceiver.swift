@@ -69,7 +69,7 @@ final class ImageDropReceiverView: NSView {
             switch result {
             case .success(let promisedInputs):
                 guard !promisedInputs.isEmpty else {
-                    self.onError?(AppError.imageImport(L10n.text("Could not load the image from Photos.")))
+                    self.onError?(AppError.imageImport(L10n.text("Images.import.error.photos")))
                     return
                 }
                 _ = self.onImageInputs?(promisedInputs)

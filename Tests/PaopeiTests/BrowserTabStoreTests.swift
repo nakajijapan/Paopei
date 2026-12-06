@@ -57,7 +57,7 @@ final class BrowserTabStoreTests: XCTestCase {
         XCTAssertEqual(store.tabs.count, 2)
         XCTAssertNotEqual(store.selectedTabID, firstID)
         XCTAssertEqual(store.tabs.first(where: { $0.id == firstID })?.address, "https://example.com")
-        XCTAssertEqual(store.selectedTab?.displayTitle, L10n.text("New Tab"))
+        XCTAssertEqual(store.selectedTab?.displayTitle, L10n.text("Browser.tabs.untitled.title"))
     }
 
     func testPerTabNavigationStateAndTitleAreIndependent() throws {
