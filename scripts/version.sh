@@ -4,7 +4,8 @@ set -euo pipefail
 version_file="${0:A:h:h}/Support/Version.xcconfig"
 
 usage() {
-  print -u2 "Usage: $0 set|check VERSION"
+  print -u2 "Usage: $0 show"
+  print -u2 "       $0 set|check VERSION"
   print -u2 "       $0 check-app APP_PATH [VERSION]"
   print -u2 "       $0 check-feed APPCAST_PATH VERSION DOWNLOAD_URL"
   exit 2
@@ -25,6 +26,7 @@ assert_matches() {
 }
 
 case "${1:-}" in
+  show) (( $# == 1 )) || usage ;;
   set|check) (( $# == 2 )) || usage ;;
   check-app) (( $# == 2 || $# == 3 )) || usage ;;
   check-feed) (( $# == 4 )) || usage ;;
@@ -51,6 +53,9 @@ fi
 validate_version "$version"
 
 case "$1" in
+  show)
+    print "$version"
+    ;;
   check)
     assert_matches "$version_file" "$version" "${2#v}"
     ;;
