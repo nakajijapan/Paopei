@@ -1,5 +1,7 @@
 # Paopei
 
+<img src="Support/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" alt="Paopei app icon" width="128" height="128">
+
 **Write in Markdown. See the post take shape in your own Hugo theme.** Paopei is a macOS app for drafting, previewing, and publishing posts from the Markdown files in your blog.
 
 [Download for macOS](https://github.com/nakajijapan/Paopei/releases/latest) · [Try the sample blog](#try-the-sample-blog) · [Japanese guide](README.ja.md)
