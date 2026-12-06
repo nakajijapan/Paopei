@@ -30,7 +30,7 @@ Select your Hugo source folder in the app settings. Publishing is disabled when 
 
 `make app` creates a Debug build for local use. A Release build for distribution requires Developer ID signing and Apple notarization. Store CI certificates and credentials in GitHub Actions secrets or another secure location, not in the repository.
 
-Before merging a release into `main`, run `make version VERSION=1.2.0` with the intended version and commit the change to `Support/Version.xcconfig`. Xcode uses that version for both the version shown in About Paopei and the build number Sparkle compares.
+Run `make version` to show the version configured in this checkout. Before merging a release into `main`, run `make version VERSION=1.2.0` with the intended version and commit the change to `Support/Version.xcconfig`. Xcode uses that version for both the version shown in About Paopei and the build number Sparkle compares.
 
 After merging, run `./scripts/publish-release.sh 1.2.0` with the same version. The script checks the version before creating and pushing the tag. GitHub Actions runs tests, signs and notarizes the app, verifies the app and update feed versions, and publishes the release. Signing and notarization secrets must be configured in advance.
 
