@@ -20,10 +20,18 @@ struct BlogPost: Identifiable, Hashable, Sendable {
     }
 }
 
-enum PostFilter: String, CaseIterable, Identifiable {
+enum PostFilter: String, CaseIterable, LocalizedOption {
     case all = "すべて"
     case drafts = "下書き"
     case published = "公開済み"
+
+    var title: String {
+        switch self {
+        case .all: L10n.text("Posts.list.filter.all")
+        case .drafts: L10n.text("Posts.status.draft")
+        case .published: L10n.text("Posts.status.published")
+        }
+    }
 
     var id: Self { self }
 }
@@ -36,15 +44,22 @@ struct PostYearSection: Identifiable {
 
     var title: String {
         if let year {
-            return "\(year)年"
+            return L10n.text("Posts.list.yearHeader.year", String(year))
         }
-        return "日付未設定"
+        return L10n.text("Posts.list.yearHeader.undated")
     }
 }
 
-enum ChatMode: String, CaseIterable, Identifiable, Sendable {
+enum ChatMode: String, CaseIterable, LocalizedOption, Sendable {
     case consultation = "相談"
     case edit = "記事を編集"
+
+    var title: String {
+        switch self {
+        case .consultation: L10n.text("Chat.mode.ask.title")
+        case .edit: L10n.text("Chat.mode.edit.title")
+        }
+    }
 
     var id: Self { self }
 }
@@ -147,13 +162,14 @@ struct ChatProposal: Sendable, Equatable {
 /// A conversation scoped to one article. It stays in memory until the app exits to protect draft content.
 struct ChatSession: Identifiable, Sendable, Equatable {
     let id: UUID
-    var title: String
+    var title: String?
+    var displayTitle: String { title ?? L10n.text("Chat.sessions.untitled.title") }
     var messages: [ChatMessage]
     var proposal: ChatProposal?
 
     init(
         id: UUID = UUID(),
-        title: String = "新しいチャット",
+        title: String? = nil,
         messages: [ChatMessage] = [],
         proposal: ChatProposal? = nil
     ) {
@@ -260,9 +276,9 @@ enum AppError: LocalizedError {
         case .invalidPost(let messages):
             return messages.joined(separator: "\n")
         case .commandFailed(let command, let output):
-            return "\(command) に失敗しました。\n\(output)"
+            return L10n.text("Common.error.commandFailed", command, output)
         case .noSelection:
-            return "記事が選択されていません。"
+            return L10n.text("Posts.selection.error.noPost")
         }
     }
 }

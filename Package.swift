@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "Paopei",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [
         .executable(name: "Paopei", targets: ["Paopei"])
@@ -11,6 +12,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Paopei",
+            resources: [.process("Resources")],
             linkerSettings: [.linkedFramework("Security")]
         ),
         .testTarget(

@@ -6,7 +6,7 @@ struct FrontMatterDateIssue: Equatable, Sendable {
     let normalizedValue: String?
 
     var message: String {
-        "date は Hugo が受け取れるISO 8601形式にしてください（例: 2026-08-14T18:24:21+09:00）。現在: \(value)"
+        L10n.text("Posts.frontMatter.error.invalidDate", value)
     }
 }
 
@@ -14,7 +14,11 @@ struct FrontMatter: Sendable {
     let fields: [String: String]
     let body: String
 
-    var title: String { scalar("title") ?? "無題" }
+    var title: String { Self.displayTitle(scalar("title") ?? "") }
+
+    static func displayTitle(_ title: String) -> String {
+        title.isEmpty ? L10n.text("Posts.title.untitled") : title
+    }
     var slug: String { scalar("slug") ?? "" }
     var category: String { scalar("categories") ?? "" }
     var isDraft: Bool { scalar("draft")?.lowercased() == "true" }
@@ -83,18 +87,20 @@ enum FrontMatterParser {
     static func validationErrors(markdown: String, repository: URL) -> [String] {
         let frontMatter = parse(markdown)
         var errors: [String] = []
-        if frontMatter.fields.isEmpty { errors.append("Front Matter（--- で囲まれた部分）がありません。") }
-        if frontMatter.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || frontMatter.title == "無題" {
-            errors.append("title が未入力です。")
+        if frontMatter.fields.isEmpty { errors.append(L10n.text("Posts.frontMatter.error.missingBlock")) }
+        let title = frontMatter.scalar("title") ?? ""
+        // Retain the original validation of the Japanese placeholder in older posts.
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || title == "無題" {
+            errors.append(L10n.text("Posts.frontMatter.error.emptyTitle"))
         }
-        if frontMatter.slug.isEmpty { errors.append("slug が未入力です。") }
+        if frontMatter.slug.isEmpty { errors.append(L10n.text("Posts.frontMatter.error.emptySlug")) }
         if let dateError = dateValidationError(in: markdown) { errors.append(dateError) }
 
         for path in imagePaths(in: markdown) {
             let relative = path.hasPrefix("/") ? String(path.dropFirst()) : path
             let imageURL = repository.appendingPathComponent("static").appendingPathComponent(relative)
             if !FileManager.default.fileExists(atPath: imageURL.path) {
-                errors.append("画像が見つかりません: \(path)")
+                errors.append(L10n.text("Posts.frontMatter.error.missingImage", path))
             }
         }
         return errors
