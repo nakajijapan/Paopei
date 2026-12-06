@@ -1,10 +1,13 @@
-.PHONY: run test build app version release clean
+.PHONY: run test check-l10n build app version release clean
 
 run: app
 	open -n "$(CURDIR)/dist/Paopei.app"
 
 test:
 	swift test
+
+check-l10n:
+	./scripts/check-l10n.sh
 
 build: app
 

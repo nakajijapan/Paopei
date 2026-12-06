@@ -54,6 +54,8 @@ make app
 open dist/Paopei.app
 ```
 
+Run `make check-l10n` to check translations before submitting changes. It downloads a pinned version of [Locheck](https://github.com/Asana/locheck) on first use and compares translations against English. Missing or duplicate keys and incompatible format arguments fail CI. For strings with multiple arguments, use numbered placeholders such as `%1$@` and `%2$lld` so translations can reorder them.
+
 <details>
 <summary>Distributing and updating Paopei</summary>
 
