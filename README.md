@@ -8,34 +8,36 @@
 
 Paopei uses your macOS language preference to display the interface in English or Japanese.
 
-![The Markdown for “Morning on the ridge” on the left and the same post rendered in its Hugo theme on the right](docs/images/editor-preview-en.png)
+![Paopei’s English workspace with “Morning on the ridge” selected in the post list, its Markdown beside the Hugo preview, and the Chat panel on the right](docs/images/editor-preview-en.png)
 
 *The demo blog above uses its own theme. The sample below uses a plain layout.*
 
 ## Try the sample blog
 
-1. **Install Paopei.** On macOS 15 or later, open the `.dmg` from the download link above, drag **Paopei** into **Applications**, and launch it.
+1. **Install Paopei.** On macOS 15 or later, open the `.dmg` from the download link above, drag **Paopei** into **Applications**, and launch it. The English controls shown here were added after v1.2.1. If you have that release, you can [build from source](#build-from-source) to follow along in English.
 2. **Install Hugo for the preview.** If you use Homebrew, run `brew install hugo`. Paopei looks for the `hugo` executable in `/opt/homebrew/bin`, `/usr/local/bin`, or `/usr/bin`. [Hugo’s macOS installation guide](https://gohugo.io/installation/macos/)
 3. **Get a blog to edit.** Download and unzip the [repository ZIP](https://github.com/nakajijapan/Paopei/archive/refs/heads/main.zip), then copy its [examples/hugo-site](examples/hugo-site) folder to Documents. This gives you a local draft and a layout to preview it with.
-4. **Open the blog.** Click the gear in the toolbar to open repository settings. Click the button beside the first path field, then choose the copied `hugo-site` folder. You should see `config.toml`, `content`, and `layouts` inside it.
-5. **Make your first edit.** Back in the editor, select the single sample post in the sidebar. Its title is in Japanese. Add a sentence at the end of the Markdown and look for it in the **Preview** tab. Press **⌘S** to save it to `content/posts/2026/2026-01-01-welcome.md`. If the preview still shows the previous text, click its reload arrow.
+4. **Open the blog.** Click **Repository Settings** (the gear in the toolbar). Under **Repository → Hugo Source**, click **Choose…**. Select the copied `hugo-site` folder containing `config.toml`, click **Open**, and return to the editor.
+5. **Make your first edit.** Select the sample post in the sidebar. Its title is in Japanese. Add a sentence at the end of the Markdown and look for it in **Preview**. Click **Save** in the toolbar or press **⌘S** to write the change to `content/posts/2026/2026-01-01-welcome.md`. To refresh the page manually, click **Reload preview** (the circular arrow above the page).
 
 <details>
-<summary>Which folder should I select?</summary>
+<summary>Show the Hugo Source setting</summary>
 
-![The folder picker with hugo-site selected and its config.toml, layouts, and content entries visible](docs/images/sample-folder-en.png)
+![Paopei Settings with Repository selected and the Choose… button beside Hugo Source](docs/images/repository-settings-en.png)
 
 </details>
 
-To start a fresh draft, click **+** above the article list, enter a title in the first field, and press **Return**. Paopei creates a Markdown file under `content/posts/` in a folder for the current year.
+To start a fresh draft, click **Add** above the post list. In **New Post**, enter a **Title**, then click **Create**. Paopei creates a Markdown file under `content/posts/` in a folder for the current year.
 
 ## Work with your own blog
 
-Select your site’s root folder using the same gear. Paopei reads Markdown from `content/posts/` and expects `config.toml` at the root. Editing and previewing work with just these site files, your layouts, and Hugo.
+Open **Repository Settings** and choose your site's root folder under **Hugo Source**. Paopei reads Markdown from `content/posts/` and expects `config.toml` at the root. Editing and previewing work with just these site files, your layouts, and Hugo.
 
 - **Add an image.** Copy an image and paste it where you want it in the editor. Paopei saves the image in your site and inserts its Markdown reference at the cursor.
-- **Use AI chat.** In settings, select the sparkles icon and save your OpenRouter API key. In the chat panel, use the left mode to ask a question or the right mode to request an edit. Read the proposed changes, then use the button at the bottom right of the proposal to apply them. The key stays in macOS Keychain. Requests send article content and conversation context to OpenRouter and the model provider, so keep sensitive information out of the chat and article.
-- **Generate an image** (introduced after v1.2.1). Type a request in chat and click the photo-with-plus button below the input, or use the image action on a previous request. The request, the first 12,000 characters of the post, and recent conversation go to the selected image model via OpenRouter and incur usage charges. Under **AI Assistant → Image Generation**, you can fetch and select a model, then click **Save**. The default is Gemini 2.5 Flash Image. Image generation uses only endpoints with zero data retention (ZDR). Use the button beneath the generated image to save it and append it to the post.
+- **Use AI chat.** In **Paopei Settings → AI Assistant**, enter your OpenRouter **API Key** and click **Save**. In **Chat**, choose **Ask** for a question or **Edit Post** for a suggested edit. Review the changes, then click **Apply to Post** to save them. The key stays in macOS Keychain. Requests send article content and conversation context to OpenRouter and the model provider, so keep sensitive information out of the chat and article.
+- **Generate an image** (introduced after v1.2.1). Type a request in **Chat** and click **Generate Image**, or choose **Generate Image from This Request** on an earlier message. Click **Add to Post** beneath the result to save the image and append it to the post. Images left in chat are cleared when the app quits.
+
+  The request, the first 12,000 characters of the post, and recent conversation go to the selected image model via OpenRouter and incur usage charges. The default is Gemini 2.5 Flash Image. To change it, open **AI Assistant → Image Generation**, click **Fetch ZDR Models**, select a model, and click **Save**. Image generation uses only endpoints with zero data retention (ZDR).
 
 ### Chat history
 
@@ -48,7 +50,7 @@ Publishing requires Hugo, Git, and push access to both GitHub repositories. The 
 1. In your site's Git repository, add the output repository as the `public` submodule. Commit the submodule setup and check that there are no staged changes before publishing.
 2. Copy the [publishing profile](examples/publishing-profile.json) to `.paopei.json` at the site root. Enter the two repository names matching their Git `origin` remotes and the output branch (`main` or `master`). Keep credentials out of this file.
 3. For an existing post, check that its opening YAML block (between `---` lines) contains a `title` and a `slug`. Paopei fills these in for drafts it creates.
-4. Click the paper-plane button to review the destination and changed pages. To publish, click the confirmation button at the bottom right. Paopei commits and pushes the changes.
+4. Click **Publish** (the paper plane) to open **Review Before Publishing**. Check the destination and changed pages. Click **Confirm and Publish** when you are ready for Paopei to commit and push the changes.
 
 ## Build from source
 
