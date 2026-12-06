@@ -1,5 +1,7 @@
 # Paopei
 
+<img src="Support/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" alt="Paopeiのアプリアイコン" width="128" height="128">
+
 **Markdown を書くと、隣に自分の Hugo テーマで記事が表示されます。** Paopei は、手元のブログの Markdown ファイルを使って、下書きからプレビュー、投稿までできる macOS アプリです。
 
 [macOS 版をダウンロード](https://github.com/nakajijapan/Paopei/releases/latest) · [サンプルブログで試す](#サンプルブログで試す) · [English](README.md)
