@@ -128,7 +128,7 @@ final class AppModel: ObservableObject {
         case .configured:
             return "OpenRouter: \(openRouterModelID)"
         case .missing:
-            return "OpenRouter APIキーをAI設定で保存してください"
+            return L10n.text("Chat.composer.error.missingKey")
         case .keychainError:
             return OpenRouterError.keychain.localizedDescription
         }
@@ -149,7 +149,7 @@ final class AppModel: ObservableObject {
     func load() {
         cancelPostsLoading()
         guard !sourcePath.isEmpty else {
-            statusMessage = "設定からHugoソースを選択してください"
+            statusMessage = L10n.text("Settings.repository.sourcePath.status")
             return
         }
         do {
@@ -163,7 +163,7 @@ final class AppModel: ObservableObject {
     func loadInBackground(selecting postURL: URL? = nil) {
         cancelPostsLoading()
         guard !sourcePath.isEmpty else {
-            statusMessage = "設定からHugoソースを選択してください"
+            statusMessage = L10n.text("Settings.repository.sourcePath.status")
             return
         }
 
@@ -172,7 +172,7 @@ final class AppModel: ObservableObject {
         let loader = postLoader
         postsLoadingID = id
         isLoadingPosts = true
-        statusMessage = "記事一覧を読み込んでいます…"
+        statusMessage = L10n.text("Posts.list.status.loading")
 
         postsLoadingTask = Task { [weak self] in
             do {
@@ -199,7 +199,7 @@ final class AppModel: ObservableObject {
 
     func select(_ post: BlogPost) throws {
         guard !isImportingImages else {
-            throw AppError.imageImport("画像の取り込みが完了してから記事を切り替えてください。")
+            throw AppError.imageImport(L10n.text("Posts.selection.error.imageImportInProgress"))
         }
         if isDirty { try save() }
         cancelChatGeneration()
@@ -219,12 +219,12 @@ final class AppModel: ObservableObject {
 
     func save() throws {
         guard !isPublishing else {
-            throw AppError.invalidRepository("投稿処理が完了してから記事を保存してください。")
+            throw AppError.invalidRepository(L10n.text("Posts.save.error.publishing"))
         }
         try SavePostUseCase(repository: repository()).execute(markdown: editorText, post: selectedPost)
         savedText = editorText
         refreshSelectedMetadata()
-        statusMessage = "保存しました"
+        statusMessage = L10n.text("Common.status.saved")
     }
 
     func createChatSession() {
@@ -237,7 +237,7 @@ final class AppModel: ObservableObject {
         chatProposal = nil
         chatInput = ""
         storeChatHistoryForSelectedPost()
-        statusMessage = "新しいチャットを作成しました"
+        statusMessage = L10n.text("Chat.sessions.status.created")
     }
 
     func selectChatSession(_ id: UUID) {
@@ -268,17 +268,17 @@ final class AppModel: ObservableObject {
         }
         chatInput = ""
         storeChatHistoryForSelectedPost()
-        statusMessage = "チャットを削除しました"
+        statusMessage = L10n.text("Chat.sessions.status.deleted")
     }
 
     func createPost(title: String, category: String) {
         guard canCreatePost else { return }
         guard !sourcePath.isEmpty else {
-            present(AppError.invalidRepository("設定からHugoソースを選択してください。"))
+            present(AppError.invalidRepository(L10n.text("Posts.new.error.sourceRequired")))
             return
         }
         guard !isImportingImages else {
-            present(AppError.imageImport("画像の取り込みが完了してから新規記事を作成してください。"))
+            present(AppError.imageImport(L10n.text("Posts.new.error.imageImportInProgress")))
             return
         }
         do {
@@ -300,7 +300,7 @@ final class AppModel: ObservableObject {
     /// unexpectedly removed with one article.
     func movePostToTrash(_ post: BlogPost) {
         guard !isImportingImages, !isPublishing, !isGenerating else {
-            present(AppError.invalidRepository("処理中のため記事を削除できません。処理が完了してからもう一度お試しください。"))
+            present(AppError.invalidRepository(L10n.text("Posts.trash.error.operationInProgress")))
             return
         }
 
@@ -321,7 +321,7 @@ final class AppModel: ObservableObject {
                     try select(replacement)
                 }
             }
-            statusMessage = "記事をゴミ箱に移動しました"
+            statusMessage = L10n.text("Posts.trash.status.moved")
         } catch {
             present(error)
         }
@@ -330,10 +330,10 @@ final class AppModel: ObservableObject {
     func chooseSourceFolder() {
         guard !isPublishing, publishReview == nil else { return }
         guard !isImportingImages else {
-            present(AppError.imageImport("画像の取り込みが完了してからリポジトリを変更してください。"))
+            present(AppError.imageImport(L10n.text("Settings.repository.error.imageImportInProgress")))
             return
         }
-        guard let path = chooseFolder(prompt: "Hugoソースを選択") else { return }
+        guard let path = chooseFolder(prompt: L10n.text("Settings.repository.folderPicker.prompt")) else { return }
         sourcePath = path
         defaults.set(path, forKey: "sourceRepositoryPath")
         cancelChatGeneration()
@@ -356,7 +356,7 @@ final class AppModel: ObservableObject {
         guard chatMode != .edit || chatProposal == nil else {
             appendChatMessage(ChatMessage(
                 role: .system,
-                text: "未反映の更新案があります。反映または破棄してから次の編集を送信してください。"
+                text: L10n.text("Chat.proposal.status.pending")
             ))
             return
         }
@@ -425,7 +425,7 @@ final class AppModel: ObservableObject {
                     }
                     self.appendChatMessage(ChatMessage(
                         role: .system,
-                        text: "生成中に記事または本文が変更されたため、結果を破棄しました。"
+                        text: L10n.text("Chat.message.error.postChanged")
                     ))
                     return
                 }
@@ -433,7 +433,7 @@ final class AppModel: ObservableObject {
                 switch mode {
                 case .consultation:
                     guard !response.content.isEmpty else {
-                        throw AppError.invalidChatProposal("回答が空でした。もう一度お試しください。")
+                        throw AppError.invalidChatProposal(L10n.text("Chat.message.error.emptyResponse"))
                     }
                     if let streamingAssistantMessage {
                         self.replaceChatMessage(
@@ -456,7 +456,7 @@ final class AppModel: ObservableObject {
                     self.storeChatHistoryForSelectedPost()
                     self.appendChatMessage(ChatMessage(
                         role: .assistant,
-                        text: "記事の更新案を作りました。内容を確認して「記事に反映」を押してください。"
+                        text: L10n.text("Chat.proposal.status.ready")
                     ))
                 }
             } catch is CancellationError {
@@ -521,7 +521,7 @@ final class AppModel: ObservableObject {
                 let data = try await self.chatService.generateImage(prompt: prompt)
                 try Task.checkCancellation()
                 guard self.generationID == id, self.selectedPost?.url == targetPostURL else { return }
-                self.appendChatMessage(ChatMessage(role: .assistant, text: "画像を生成しました。", imageData: data))
+                self.appendChatMessage(ChatMessage(role: .assistant, text: L10n.text("Chat.message.image.generated"), imageData: data))
             } catch is CancellationError {
                 return
             } catch {
@@ -544,7 +544,7 @@ final class AppModel: ObservableObject {
             refreshSelectedMetadata()
             chatProposal = nil
             storeChatHistoryForSelectedPost()
-            statusMessage = "チャットの更新案を保存して反映しました"
+            statusMessage = L10n.text("Chat.proposal.status.applied")
         } catch {
             present(error)
         }
@@ -553,7 +553,7 @@ final class AppModel: ObservableObject {
     func discardProposal() {
         chatProposal = nil
         storeChatHistoryForSelectedPost()
-        statusMessage = "チャットの更新案を破棄しました"
+        statusMessage = L10n.text("Chat.proposal.status.discarded")
     }
 
     func cancelChatGeneration() {
@@ -599,7 +599,7 @@ final class AppModel: ObservableObject {
         try articlePromptSettingsStore.save(articlePromptDraft)
         articlePromptSettings = articlePromptSettingsStore.load()
         articlePromptDraft = articlePromptSettings
-        statusMessage = "記事の作成・編集設定を保存しました"
+        statusMessage = L10n.text("Settings.writing.status.saved")
     }
 
     func savePersona() throws {
@@ -607,8 +607,8 @@ final class AppModel: ObservableObject {
         personaText = personaStore.load() ?? ""
         personaDraft = personaText
         statusMessage = personaStore.load() == nil
-            ? "人格設定を既存のv3.mdへ戻しました"
-            : "人格設定を保存しました"
+            ? L10n.text("Settings.persona.status.restoredDefault")
+            : L10n.text("Settings.persona.status.saved")
     }
 
     func prepareAISettings() {
@@ -645,7 +645,7 @@ final class AppModel: ObservableObject {
         }
         openRouterModelID = openRouterSettingsStore.modelID()
         prepareAISettings()
-        statusMessage = "OpenRouterのAI設定を保存しました"
+        statusMessage = L10n.text("Settings.ai.status.saved")
     }
 
     func deleteOpenRouterAPIKey() throws {
@@ -661,7 +661,7 @@ final class AppModel: ObservableObject {
         aiSettingsMessage = openRouterAPIKeyStatus == .keychainError
             ? OpenRouterError.keychain.localizedDescription
             : nil
-        statusMessage = "OpenRouter APIキーを削除しました"
+        statusMessage = L10n.text("Settings.ai.status.deletedKey")
     }
 
     func fetchOpenRouterModels() {
@@ -678,7 +678,7 @@ final class AppModel: ObservableObject {
             do {
                 self.openRouterModels = try await self.chatService.fetchModels()
                 if self.openRouterModels.isEmpty {
-                    self.aiSettingsMessage = "OpenRouterから利用可能なモデルを取得できませんでした。モデルIDは手入力できます。"
+                    self.aiSettingsMessage = L10n.text("Settings.ai.modelPicker.empty")
                 }
             } catch is CancellationError {
                 return
@@ -710,7 +710,7 @@ final class AppModel: ObservableObject {
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(editorText).date ?? Date()
         isImportingImages = true
-        statusMessage = "画像を取り込んでいます…"
+        statusMessage = L10n.text("Images.import.status.importing")
 
         Task {
             defer { isImportingImages = false }
@@ -721,7 +721,7 @@ final class AppModel: ObservableObject {
                         .importImages(inputs, articleDate: articleDate)
                 }.value
                 guard selectedPost?.url == targetPostURL else {
-                    throw AppError.imageImport("記事が切り替わったため画像の取り込みを中止しました。")
+                    throw AppError.imageImport(L10n.text("Images.import.error.selectionChanged"))
                 }
                 guard !importedImages.isEmpty else { return }
                 let markdown = importedImages.map(\.markdown).joined(separator: "\n")
@@ -733,7 +733,7 @@ final class AppModel: ObservableObject {
                     editorText = previousText
                     throw error
                 }
-                statusMessage = "\(importedImages.count)枚の画像を保存し、記事末尾へ追加しました"
+                statusMessage = L10n.text("Images.import.status.appended", importedImages.count)
             } catch {
                 for image in importedImages {
                     try? FileManager.default.removeItem(at: image.fileURL)
@@ -750,11 +750,11 @@ final class AppModel: ObservableObject {
         insertion: ImageInsertion = .append
     ) {
         guard selectedPost != nil else {
-            present(AppError.imageImport("画像を追加する記事を選択してください。"))
+            present(AppError.imageImport(L10n.text("Images.import.error.noPost")))
             return
         }
         guard !isImportingImages else {
-            present(AppError.imageImport("画像の取り込みが完了してからもう一度お試しください。"))
+            present(AppError.imageImport(L10n.text("Images.import.error.inProgress")))
             return
         }
         do {
@@ -790,14 +790,14 @@ final class AppModel: ObservableObject {
         let markdownLength = (baseMarkdown as NSString).length
         guard insertionRange.location <= markdownLength,
               insertionRange.length <= markdownLength - insertionRange.location else {
-            present(AppError.imageImport("画像の挿入位置を取得できませんでした。"))
+            present(AppError.imageImport(L10n.text("Images.import.error.insertionPoint")))
             return
         }
 
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(baseMarkdown).date ?? selectedPost?.date ?? Date()
         isImportingImages = true
-        statusMessage = "Web画像を取り込んでいます…"
+        statusMessage = L10n.text("Images.webImport.status.downloading")
 
         Task { [weak self] in
             guard let self else { return }
@@ -814,11 +814,11 @@ final class AppModel: ObservableObject {
                     )
                 }.value
                 guard self.selectedPost?.url == targetPostURL, self.editorText == baseMarkdown else {
-                    throw AppError.imageImport("画像の取り込み中に記事または本文が変更されたため、中止しました。")
+                    throw AppError.imageImport(L10n.text("Images.webImport.error.postChanged"))
                 }
                 guard let image = importedImages.first else { return }
                 let attributionURL = candidate.sourcePageURL ?? downloaded.sourceURL
-                let markdown = image.markdown + "\n\n画像の出典: <\(attributionURL.absoluteString)>"
+                let markdown = image.markdown + L10n.text("Images.webImport.markdown.attribution", attributionURL.absoluteString)
                 let replacement = try ImageInsertionUseCase.replacing(
                     markdown: baseMarkdown,
                     range: insertionRange,
@@ -831,7 +831,7 @@ final class AppModel: ObservableObject {
                     length: 0
                 ))
                 try self.save()
-                self.statusMessage = "Web画像を保存し、出典URL付きでMarkdownへ挿入しました"
+                self.statusMessage = L10n.text("Images.webImport.status.inserted")
             } catch is CancellationError {
                 // The user cancelled before any article change was made.
             } catch {
@@ -849,7 +849,7 @@ final class AppModel: ObservableObject {
     func importPastedImages(_ inputs: [BlogImageInput], replacing selection: NSRange) -> Bool {
         guard !isPublishing, let targetPostURL = selectedPost?.url, !inputs.isEmpty else { return false }
         guard !isImportingImages else {
-            statusMessage = "画像の取り込みが完了してからもう一度ペーストしてください"
+            statusMessage = L10n.text("Images.paste.status.alreadyImporting")
             NSSound.beep()
             return true
         }
@@ -858,14 +858,14 @@ final class AppModel: ObservableObject {
         let markdownLength = (baseMarkdown as NSString).length
         guard selection.location <= markdownLength,
               selection.length <= markdownLength - selection.location else {
-            present(AppError.imageImport("画像の挿入位置を取得できませんでした。もう一度ペーストしてください。"))
+            present(AppError.imageImport(L10n.text("Images.paste.error.insertionPoint")))
             return true
         }
 
         let repositoryRoot = URL(fileURLWithPath: sourcePath, isDirectory: true)
         let articleDate = FrontMatterParser.parse(baseMarkdown).date ?? selectedPost?.date ?? Date()
         isImportingImages = true
-        statusMessage = "クリップボードの画像を取り込んでいます…"
+        statusMessage = L10n.text("Images.paste.status.importing")
 
         Task {
             defer { isImportingImages = false }
@@ -877,7 +877,7 @@ final class AppModel: ObservableObject {
                         .importImages(inputs, articleDate: articleDate)
                 }.value
                 guard selectedPost?.url == targetPostURL, editorText == baseMarkdown else {
-                    throw AppError.imageImport("画像の取り込み中に記事または本文が変更されたため、ペーストを中止しました。")
+                    throw AppError.imageImport(L10n.text("Images.paste.error.postChanged"))
                 }
                 guard !importedImages.isEmpty else { return }
 
@@ -894,7 +894,7 @@ final class AppModel: ObservableObject {
                     length: 0
                 ))
                 try save()
-                statusMessage = "\(importedImages.count)枚の画像を保存し、選択位置へMarkdownを挿入しました"
+                statusMessage = L10n.text("Images.import.status.inserted", importedImages.count)
             } catch {
                 if let updatedMarkdown, editorText == updatedMarkdown {
                     editorText = baseMarkdown
@@ -917,7 +917,7 @@ final class AppModel: ObservableObject {
         let useCase = PublishPostUseCase(sourceRepository: source)
         let configuration = useCase.configuration(for: selectedPost, markdown: candidate)
         isPublishing = true
-        statusMessage = "公開前の差分を確認しています…"
+        statusMessage = L10n.text("Publishing.review.status.checking")
 
         Task {
             defer { isPublishing = false }
@@ -927,10 +927,10 @@ final class AppModel: ObservableObject {
                 }.value
                 guard matchesEditor(review), editorText == currentMarkdown, savedText == review.originalMarkdown else {
                     review.workspace.remove()
-                    throw AppError.invalidPost(["記事が変更されました。もう一度投稿内容を確認してください。"])
+                    throw AppError.invalidPost([L10n.text("Publishing.review.error.postChanged")])
                 }
                 publishReview = review
-                statusMessage = "公開内容を確認してください"
+                statusMessage = L10n.text("Publishing.review.status.ready")
             } catch {
                 present(error)
             }
@@ -940,7 +940,7 @@ final class AppModel: ObservableObject {
     func cancelPublishReview() {
         guard let review = publishReview else { return }
         publishReview = nil
-        statusMessage = "投稿をキャンセルしました"
+        statusMessage = L10n.text("Publishing.status.canceled")
         Task.detached { review.workspace.remove() }
     }
 
@@ -948,13 +948,13 @@ final class AppModel: ObservableObject {
         guard let review = publishReview, !isPublishing else { return }
         guard matchesEditor(review), !isImportingImages, savedText == review.originalMarkdown else {
             cancelPublishReview()
-            present(AppError.invalidPost(["記事が変更されました。もう一度投稿内容を確認してください。"]))
+            present(AppError.invalidPost([L10n.text("Publishing.review.error.postChanged")]))
             return
         }
         let originalEditorText = editorText
         publishReview = nil
         isPublishing = true
-        statusMessage = "投稿しています…"
+        statusMessage = L10n.text("Publishing.status.publishing")
 
         Task {
             defer { isPublishing = false }
@@ -987,7 +987,7 @@ final class AppModel: ObservableObject {
 
     func present(_ error: Error) {
         errorMessage = error.localizedDescription
-        statusMessage = "エラー"
+        statusMessage = L10n.text("Common.status.error")
     }
 
     /// SwiftUI observes the workspace coordinator, while each feature owns its
@@ -1009,7 +1009,7 @@ final class AppModel: ObservableObject {
 
     private func applyLoadedPosts(_ loadedPosts: [BlogPost]) {
         posts = loadedPosts
-        statusMessage = "\(posts.count)件の記事"
+        statusMessage = L10n.text("Posts.list.header.count", posts.count)
         if let selectedPost,
            let refreshed = posts.first(where: { $0.url == selectedPost.url }) {
             self.selectedPost = refreshed
@@ -1036,7 +1036,7 @@ final class AppModel: ObservableObject {
             chatProposal = nil
             storeChatHistoryForSelectedPost()
             refreshSelectedMetadata()
-            statusMessage = "Markdownファイルの更新を反映しました"
+            statusMessage = L10n.text("Editor.status.reloadedFile")
         } catch {
             present(error)
         }
@@ -1106,9 +1106,10 @@ final class AppModel: ObservableObject {
 
     private func updateSelectedChatSessionTitle(with message: String) {
         guard let index = chatSessions.firstIndex(where: { $0.id == selectedChatSessionID }),
-              chatSessions[index].title == "新しいチャット" else { return }
+              chatSessions[index].title == nil else { return }
         let title = String(message.prefix(36)).trimmingCharacters(in: .whitespacesAndNewlines)
-        chatSessions[index].title = title.isEmpty ? "新しいチャット" : title
+        guard !title.isEmpty else { return }
+        chatSessions[index].title = title
         storeChatHistoryForSelectedPost()
     }
 
@@ -1159,7 +1160,7 @@ final class AppModel: ObservableObject {
         guard selectedPost != nil else { return }
         refreshReferencedImages()
         refreshSelectedMetadataUsingCurrentImages()
-        statusMessage = "Finderでの画像変更を反映しました"
+        statusMessage = L10n.text("Images.library.status.reloaded")
     }
 
     private func chooseFolder(prompt: String) -> String? {

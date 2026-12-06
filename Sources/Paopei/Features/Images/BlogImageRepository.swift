@@ -27,7 +27,7 @@ struct BlogImageRepository: Sendable {
         }
         guard unsupported.isEmpty else {
             throw AppError.imageImport(
-                "対応していない画像形式です: \(unsupported.joined(separator: "、"))\nJPG、JPEG、PNG、GIFを選択してください。"
+                L10n.text("Images.import.error.unsupportedFormat", unsupported.formatted(.list(type: .and)))
             )
         }
 
@@ -40,7 +40,7 @@ struct BlogImageRepository: Sendable {
 
         var nextIndex = try nextAvailableIndex(in: directory, month: month)
         guard nextIndex + inputs.count - 1 <= 999 else {
-            throw AppError.imageImport("\(year)年\(month)月の画像連番が上限999を超えます。")
+            throw AppError.imageImport(L10n.text("Images.import.error.sequenceLimit", year, month))
         }
 
         var createdURLs: [URL] = []
@@ -53,14 +53,14 @@ struct BlogImageRepository: Sendable {
                     extensionName = normalizedExtension(source.pathExtension)
                 case .data(let data, let fileExtension):
                     guard !data.isEmpty else {
-                        throw AppError.imageImport("クリップボードの画像データが空です。")
+                        throw AppError.imageImport(L10n.text("Images.paste.error.emptyClipboard"))
                     }
                     extensionName = normalizedExtension(fileExtension)
                 }
                 let fileName = String(format: "%@-%03d.%@", month, nextIndex, extensionName)
                 let destination = directory.appendingPathComponent(fileName)
                 guard !FileManager.default.fileExists(atPath: destination.path) else {
-                    throw AppError.imageImport("保存先に同名ファイルがあります: \(fileName)")
+                    throw AppError.imageImport(L10n.text("Images.import.error.fileExists", fileName))
                 }
 
                 switch input {
@@ -68,7 +68,7 @@ struct BlogImageRepository: Sendable {
                     var isDirectory: ObjCBool = false
                     guard FileManager.default.fileExists(atPath: source.path, isDirectory: &isDirectory),
                           !isDirectory.boolValue else {
-                        throw AppError.imageImport("画像ファイルを読み込めません: \(source.lastPathComponent)")
+                        throw AppError.imageImport(L10n.text("Images.import.error.readFile", source.lastPathComponent))
                     }
                     let didAccess = source.startAccessingSecurityScopedResource()
                     defer {

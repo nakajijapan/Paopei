@@ -13,7 +13,7 @@ struct BlogRepository {
         guard fileManager.fileExists(atPath: root.appendingPathComponent("config.toml").path),
               fileManager.fileExists(atPath: postsDirectory.path, isDirectory: &isDirectory),
               isDirectory.boolValue else {
-            throw AppError.invalidRepository("Hugoソースとして認識できません。config.toml と content/posts が必要です。")
+            throw AppError.invalidRepository(L10n.text("Settings.repository.error.invalidHugoFolder"))
         }
     }
 
@@ -65,7 +65,7 @@ struct BlogRepository {
 
     func save(_ markdown: String, to url: URL) throws {
         guard url.standardizedFileURL.path.hasPrefix(postsDirectory.standardizedFileURL.path + "/") else {
-            throw AppError.invalidRepository("content/posts の外には保存できません。")
+            throw AppError.invalidRepository(L10n.text("Posts.save.error.outsidePostsFolder"))
         }
         try markdown.write(to: url, atomically: true, encoding: .utf8)
     }
@@ -76,7 +76,7 @@ struct BlogRepository {
     func moveToTrash(_ post: BlogPost) throws -> URL? {
         let postURL = post.url.standardizedFileURL
         guard postURL.path.hasPrefix(postsDirectory.standardizedFileURL.path + "/") else {
-            throw AppError.invalidRepository("content/posts の外の記事は削除できません。")
+            throw AppError.invalidRepository(L10n.text("Posts.trash.error.outsidePostsFolder"))
         }
 
         var trashedURL: NSURL?

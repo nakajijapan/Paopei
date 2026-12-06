@@ -36,13 +36,13 @@ struct UpdateNoticeCard: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("新しいバージョンがあります")
+                        Text(L10n.text("Updates.notice.header.title"))
                             .font(.system(size: 12, weight: .semibold))
                             .accessibilityAddTraits(.isHeader)
 
                         Text(state == .failed(version)
-                             ? "更新できませんでした。少し待ってからもう一度お試しください。"
-                             : "v\(version.display)・再起動すると反映されます")
+                             ? L10n.text("Updates.notice.error.message")
+                             : L10n.text("Updates.notice.header.version", version.display))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -54,13 +54,13 @@ struct UpdateNoticeCard: View {
                     ProgressView()
                         .controlSize(.small)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .accessibilityLabel("アップデートを準備中")
+                        .accessibilityLabel(L10n.text("Updates.notice.progress.accessibilityLabel"))
                 } else {
                     HStack(spacing: 8) {
-                        Button(state == .failed(version) ? "もう一度試す" : "再起動して更新", action: update)
+                        Button(state == .failed(version) ? L10n.text("Updates.notice.retry.button") : L10n.text("Updates.notice.restart.button"), action: update)
                             .buttonStyle(UpdateNoticeButtonStyle(prominent: true))
                         if state == .available(version) {
-                            Button("あとで", action: postpone)
+                            Button(L10n.text("Updates.notice.later.button"), action: postpone)
                                 .buttonStyle(UpdateNoticeButtonStyle(prominent: false))
                         }
                     }

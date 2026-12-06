@@ -15,11 +15,11 @@ enum KeychainAPIKeyStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unexpectedStatus:
-            return "KeychainのAPIキーを操作できませんでした。"
+            return L10n.text("Settings.ai.keychain.error.unavailable")
         case .invalidData:
-            return "KeychainのAPIキーを読み取れませんでした。"
+            return L10n.text("Settings.ai.keychain.error.readKey")
         case .emptyAPIKey:
-            return "空のAPIキーは保存できません。"
+            return L10n.text("Settings.ai.keychain.error.emptyKey")
         }
     }
 }
