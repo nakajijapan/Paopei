@@ -24,9 +24,6 @@ Paopei takes its name from those tools. It comes into its own in the hands of so
 
 ## What you can do
 
-![Paopei’s English workspace with “Morning on the ridge” selected in the post list, its Markdown beside the Hugo preview, and the Chat panel on the right](docs/images/editor-preview-en.png)
-
-
 - **Write in your own repository.** Drafts are ordinary Markdown files in your blog’s `content/posts/` folder.
 - **Preview with your theme.** See how Hugo renders a draft with your site’s layouts while you edit.
 - **Edit with AI.** With an OpenRouter key, you can ask questions about a draft and review suggested edits before applying them.
