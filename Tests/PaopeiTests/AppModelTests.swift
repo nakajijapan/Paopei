@@ -128,6 +128,54 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual((model.errorMessage ?? ""), L10n.text("Posts.new.error.sourceRequired"))
     }
 
+    func testChangingSourceFolderSavesEditsInPreviousRepository() async throws {
+        let oldSource = try Fixture()
+        defer { oldSource.cleanup() }
+        let newSource = try Fixture()
+        defer { newSource.cleanup() }
+        let model = oldSource.makeModel(apiKeyStore: oldSource.apiKeyStore, sourcePath: oldSource.root.path)
+        model.load()
+        let previous = try XCTUnwrap(model.selectedPost)
+        let edited = model.editorText + "\nNew paragraph"
+        model.editorText = edited
+
+        try model.changeSourceFolder(to: newSource.root.path)
+        await waitForPostsLoading(model)
+
+        XCTAssertEqual(try String(contentsOf: previous.url, encoding: .utf8), edited)
+        XCTAssertEqual(model.sourcePath, newSource.root.path)
+        XCTAssertEqual(oldSource.defaults.string(forKey: "sourceRepositoryPath"), newSource.root.path)
+        let current = try XCTUnwrap(model.selectedPost)
+        XCTAssertTrue(current.url.path.hasPrefix(newSource.root.path + "/"))
+        XCTAssertEqual(model.editorText, try String(contentsOf: current.url, encoding: .utf8))
+        XCTAssertFalse(model.isDirty)
+    }
+
+    func testChangingSourceFolderKeepsPreviousRepositoryAndEditsWhenSaveFails() throws {
+        let source = try Fixture()
+        defer { source.cleanup() }
+        source.defaults.set(source.root.path, forKey: "sourceRepositoryPath")
+        let model = source.makeModel(apiKeyStore: source.apiKeyStore)
+        model.load()
+        let previous = try XCTUnwrap(model.selectedPost)
+        let saved = model.savedText
+        let edited = model.editorText + "\nNew paragraph"
+        model.editorText = edited
+        try FileManager.default.moveItem(
+            at: previous.url.deletingLastPathComponent(), to: source.root.appendingPathComponent("moved")
+        )
+
+        XCTAssertThrowsError(try model.changeSourceFolder(to: source.root.appendingPathComponent("other").path))
+
+        XCTAssertEqual(model.sourcePath, source.root.path)
+        XCTAssertEqual(source.defaults.string(forKey: "sourceRepositoryPath"), source.root.path)
+        XCTAssertEqual(model.selectedPost, previous)
+        XCTAssertEqual(model.editorText, edited)
+        XCTAssertEqual(model.savedText, saved)
+        XCTAssertTrue(model.isDirty)
+        XCTAssertFalse(model.isLoadingPosts)
+    }
+
     func testFeatureStateChangesPropagateToWorkspaceObjectWillChange() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }

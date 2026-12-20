@@ -1947,6 +1947,7 @@ private struct NewPostSheet: View {
 
 struct RepositorySettingsView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var sourceFolderError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -1958,9 +1959,20 @@ struct RepositorySettingsView: View {
             SettingsCard(title: L10n.text("Settings.repository.source.title"), systemImage: "externaldrive") {
                 repositoryField(
                     title: L10n.text("Settings.repository.sourcePath.title"),
-                    path: model.sourcePath,
-                    action: model.chooseSourceFolder
-                )
+                    path: model.sourcePath
+                ) {
+                    do {
+                        try model.chooseSourceFolder()
+                        sourceFolderError = nil
+                    } catch {
+                        sourceFolderError = error.localizedDescription
+                    }
+                }
+                if let sourceFolderError {
+                    Text(sourceFolderError)
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
             }
 
             SettingsCard(title: L10n.text("Settings.repository.output.title"), systemImage: "arrow.up.right.square") {

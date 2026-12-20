@@ -359,13 +359,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func chooseSourceFolder() {
+    func chooseSourceFolder() throws {
         guard !isPublishing, publishReview == nil else { return }
         guard !isImportingImages else {
-            present(AppError.imageImport(L10n.text("Settings.repository.error.imageImportInProgress")))
-            return
+            throw AppError.imageImport(L10n.text("Settings.repository.error.imageImportInProgress"))
         }
         guard let path = chooseFolder(prompt: L10n.text("Settings.repository.folderPicker.prompt")) else { return }
+        try changeSourceFolder(to: path)
+    }
+
+    func changeSourceFolder(to path: String) throws {
+        if isDirty { try save() }
         sourcePath = path
         defaults.set(path, forKey: "sourceRepositoryPath")
         cancelChatGeneration()
