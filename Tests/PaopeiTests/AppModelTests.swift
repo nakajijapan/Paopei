@@ -697,6 +697,81 @@ final class AppModelTests: XCTestCase {
         )
     }
 
+    func testFailedPostSelectionKeepsEditsAndChatOnOriginalArticle() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        let original = try XCTUnwrap(model.selectedPost)
+        let other = try XCTUnwrap(model.posts.first(where: { $0.url != original.url }))
+        let otherContents = try Data(contentsOf: other.url)
+        try FileManager.default.removeItem(at: other.url)
+
+        let edited = model.editorText + "\nNew paragraph"
+        model.editorText = edited
+        let selection = model.editorSelectionRequest
+        let sessionID = try XCTUnwrap(model.selectedChatSessionID)
+        let messages = [ChatMessage(role: .user, text: "Earlier question")]
+        model.chatMessages = messages
+        let proposal = ChatProposal(postURL: original.url, baseMarkdown: edited, markdown: edited + "!")
+        model.chatProposal = proposal
+        model.chatInput = "Follow-up"
+
+        XCTAssertThrowsError(try model.select(other))
+
+        XCTAssertEqual(model.selectedPost, original)
+        XCTAssertEqual(model.editorText, edited)
+        XCTAssertEqual(model.savedText, edited)
+        XCTAssertEqual(try String(contentsOf: original.url, encoding: .utf8), edited)
+        XCTAssertEqual(model.editorSelectionRequest, selection)
+        XCTAssertEqual(model.selectedChatSessionID, sessionID)
+        XCTAssertEqual(model.chatMessages, messages)
+        XCTAssertEqual(model.chatProposal, proposal)
+        XCTAssertEqual(model.chatInput, "Follow-up")
+
+        try otherContents.write(to: other.url)
+        let nextEdit = edited + "\nAnother paragraph"
+        model.editorText = nextEdit
+        try model.save()
+        XCTAssertEqual(try Data(contentsOf: other.url), otherContents)
+        XCTAssertEqual(try String(contentsOf: original.url, encoding: .utf8), nextEdit)
+    }
+
+    func testReselectingEditedArticleSavesAndKeepsEditedText() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        let post = try XCTUnwrap(model.selectedPost)
+        let edited = model.editorText + "\nNew paragraph"
+        model.editorText = edited
+
+        try model.select(post)
+
+        XCTAssertEqual(model.editorText, edited)
+        XCTAssertEqual(model.savedText, edited)
+        XCTAssertEqual(try String(contentsOf: post.url, encoding: .utf8), edited)
+    }
+
+    func testSelectingArticleThroughSymlinkReadsSavedEdits() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
+        model.load()
+        let original = try XCTUnwrap(model.selectedPost)
+        let alias = try XCTUnwrap(model.posts.first(where: { $0.url != original.url }))
+        try FileManager.default.removeItem(at: alias.url)
+        try FileManager.default.createSymbolicLink(at: alias.url, withDestinationURL: original.url)
+        let edited = model.editorText + "\nNew paragraph"
+        model.editorText = edited
+
+        try model.select(alias)
+
+        XCTAssertEqual(model.selectedPost?.url, alias.url)
+        XCTAssertEqual(model.editorText, edited)
+        XCTAssertEqual(model.savedText, edited)
+    }
+
     func testSwitchingPostRestoresChatForEachPostAndDiscardsProposal() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
