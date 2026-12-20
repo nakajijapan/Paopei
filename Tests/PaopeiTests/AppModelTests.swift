@@ -72,22 +72,46 @@ final class AppModelTests: XCTestCase {
     func testImageImportRestoresEditorAndRemovesImageWhenSaveFails() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanup() }
-        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore,
-                             sourcePath: fixture.root.path)
+        let model = fixture.makeModel(apiKeyStore: fixture.apiKeyStore, sourcePath: fixture.root.path)
         model.load()
-        model.selectedPost = post(title: "保存できない記事", date: nil, isDraft: true)
-        model.editorText = "保存前の未保存の本文"
-        let original = model.editorText
-        model.importImages([.data(Data([1, 2, 3]), fileExtension: "png")])
+        let selected = try XCTUnwrap(model.selectedPost)
+        let saved = model.savedText
+        let edited = FrontMatterParser.replacingField(
+            "date", with: "2025-11-12T12:00:00+09:00", in: saved
+        ) + "\nUnsaved paragraph"
+        model.editorText = edited
+        let files = FileManager.default
+        let articleDirectory = selected.url.deletingLastPathComponent()
+        let movedDirectory = fixture.root.appendingPathComponent("moved-articles")
+        try files.moveItem(at: articleDirectory, to: movedDirectory)
+
+        let png = try XCTUnwrap(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        ))
+        let imageDirectory = fixture.root.appendingPathComponent("static/images/posts/2025")
+        let imageURL = imageDirectory.appendingPathComponent("11-001.png")
+        var copiedImage: Data?
+        let observation = model.objectWillChange.sink {
+            if copiedImage == nil { copiedImage = try? Data(contentsOf: imageURL) }
+        }
+        defer { observation.cancel() }
+
+        model.importImages([.data(png, fileExtension: "png")])
         for _ in 0..<100 where model.isImportingImages {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertFalse(model.isImportingImages)
         XCTAssertNotNil(model.errorMessage)
-        XCTAssertEqual(model.editorText, original)
-        let imageRoot = fixture.root.appendingPathComponent("static/images/posts")
-        let files = FileManager.default.enumerator(at: imageRoot, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
-        XCTAssertFalse(files.contains(where: { $0.pathExtension == "png" }))
+        XCTAssertEqual(copiedImage, png)
+        XCTAssertTrue(try files.contentsOfDirectory(atPath: imageDirectory.path).isEmpty)
+        XCTAssertEqual(model.editorText, edited)
+        XCTAssertEqual(model.savedText, saved)
+        XCTAssertTrue(model.isDirty)
+
+        try files.moveItem(at: movedDirectory, to: articleDirectory)
+        try model.save()
+        XCTAssertEqual(try String(contentsOf: selected.url, encoding: .utf8), edited)
+        XCTAssertFalse(model.isDirty)
     }
 
     func testUnconfiguredSourceDoesNotLoadOrCreatePosts() throws {
