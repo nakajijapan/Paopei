@@ -230,6 +230,7 @@ final class AppModel: ObservableObject {
             throw AppError.imageImport(L10n.text("Posts.selection.error.imageImportInProgress"))
         }
         if isDirty { try save() }
+        let markdown = try repository().read(post)
         cancelChatGeneration()
         // Discard the proposal when switching away from its source article. Keep the conversation history.
         if selectedPost?.url != post.url {
@@ -240,7 +241,7 @@ final class AppModel: ObservableObject {
         selectedPost = post
         restoreChatSessions(for: post.url)
         chatInput = ""
-        editorText = try repository().read(post)
+        editorText = markdown
         savedText = editorText
         editorSelectionRequest = EditorSelectionRequest(range: NSRange(location: 0, length: 0))
         statusMessage = post.relativePath
